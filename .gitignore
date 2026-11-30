@@ -16,3 +16,6 @@ dist/
 opencode.jsonc
 UX_AGENTS.md
 UI_AGENTS.md
+
+node_modules/
+packages/cli/kit/

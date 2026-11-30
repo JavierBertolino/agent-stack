@@ -32,8 +32,12 @@ Commands:
 
 import argparse
 import datetime
+import hashlib
 import json
 import os
+import re
+import shutil
+import subprocess
 import sys
 
 SCHEMA_VERSION = "1"
@@ -56,6 +60,8 @@ TRANSITIONS = {
 }
 
 TERMINAL = {"awaiting_merge", "dropped"}
+BOARD_ROLES = ("resolver", "designer", "developer", "design-qa")
+BOARD_THREAD = re.compile(r"(?:[0-9]+|msg_[a-zA-Z0-9_-]+)")
 
 
 def utcnow():
@@ -258,6 +264,9 @@ def cmd_resume(args):
         "verification stale: %s" % verification["stale"],
         "next action: %s" % (state["nextAction"] or state["phase"]),
     ]
+    if ext.get("boardThread"):
+        thread = ext["boardThread"]
+        lines.append("Board thread: %s (%s)" % (thread["id"], thread["channel"]))
     if verification["stale"]:
         lines.append("BLOCKED: code changed since last verification; re-run the "
                      "verification plan before accepting any PASS.")
@@ -378,6 +387,127 @@ def cmd_unlock(args):
         print("run %s was not locked" % args.run)
 
 
+def board_channel(root):
+    path = os.path.join(root, ".agent-stack", "config.conf")
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                key, _, channel = line.partition("=")
+                if key == "VERCEL_BOARD_CHANNEL":
+                    channel = channel.strip()
+                    if channel in ("", "none"):
+                        break
+                    if BOARD_THREAD.fullmatch(channel) or channel.startswith("-") or not re.fullmatch(
+                        r"[a-z0-9_-]+(?:/[a-z0-9_-]+)*", channel
+                    ):
+                        die("VERCEL_BOARD_CHANNEL must be a lowercase channel path distinct from a message ID")
+                    return channel
+    return ""
+
+
+def board_key(*fields):
+    return "astack-" + hashlib.sha256(json.dumps(fields).encode("utf-8")).hexdigest()
+
+
+def run_board_cli(root, command, role, message=None):
+    vb = shutil.which("vb")
+    vercel = shutil.which("vercel")
+    if not (vb or vercel):
+        die("Board CLI not found; install @vercel/board or a Board-capable Vercel CLI")
+    cli = [vb] if vb else [vercel, "board"]
+    try:
+        result = subprocess.run(
+            [*cli, *command, "--as", "astack-" + role],
+            cwd=root, input=(message or "").encode("utf-8"),
+            capture_output=True, timeout=30,
+        )
+    except subprocess.TimeoutExpired:
+        die("Board request timed out; retry with the same key")
+    except OSError:
+        die("could not run the Board CLI")
+    if result.returncode:
+        die("Board %s failed (exit %s); check the Board CLI connection and channel access"
+            % (command[0], result.returncode))
+    return result.stdout
+
+
+def read_board_thread(root, thread, channel, role, run_key=None):
+    result = run_board_cli(root, ["read", thread, "--json"], role)
+    try:
+        message = json.loads(result)["message"]
+        labels = message["labels"]
+        matches = (message["id"] == thread and message["channel"] == channel
+                   and labels.get("astack-kind") == "run"
+                   and (run_key is None or labels.get("astack-run") == run_key))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        die("Board CLI did not return a run thread")
+    if not matches:
+        die("Board thread is not an Agent Stack run in the configured channel")
+    return result
+
+
+def post_board_message(root, target, role, kind, key, message, extra=None):
+    command = ["post", target, "--file", "-", "--no-sync", "--idempotency-key", key,
+               "--label", "astack-kind=" + kind, "--label", "astack-role=" + role]
+    if extra:
+        command.extend(["--label", extra])
+    result = run_board_cli(root, command, role, message)
+    msg_id = result.decode("utf-8").strip()
+    if not BOARD_THREAD.fullmatch(msg_id):
+        die("Board CLI did not return a message ID; retry with the same key")
+    return msg_id
+
+
+def open_board_thread(root, run_id, channel):
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]*", run_id):
+        die("invalid run ID")
+    state = load_state(root, run_id)
+    with open(events_path(root, run_id), encoding="utf-8") as fh:
+        initial = json.loads(fh.readline())
+    key = board_key(channel, run_id, initial["ts"])
+    existing = state["external"].get("boardThread")
+    if existing:
+        if existing["channel"] != channel:
+            die("this run is already bound to a different Board channel")
+        read_board_thread(root, existing["id"], channel, "resolver", key)
+        return existing["id"]
+
+    thread = post_board_message(root, channel, "resolver", "run", key,
+                                "Agent Stack run " + run_id, "astack-run=" + key)
+    state["external"]["boardThread"] = {"id": thread, "channel": channel}
+    save_state(root, run_id, state)
+    append_event(root, run_id, "external", state["phase"], "boardThread=" + thread)
+    return thread
+
+
+def cmd_board(args):
+    channel = board_channel(args.root)
+    if args.action == "status":
+        print(channel or "disabled")
+        return
+    if not channel:
+        die("Vercel Board is disabled; set VERCEL_BOARD_CHANNEL in project config")
+
+    if args.action == "open":
+        print(open_board_thread(args.root, args.run, channel))
+        return
+    if not BOARD_THREAD.fullmatch(args.thread):
+        die("expected a Board message ID")
+    result = read_board_thread(args.root, args.thread, channel, args.role)
+    if args.action == "read":
+        sys.stdout.buffer.write(result)
+        return
+    try:
+        raw = sys.stdin.buffer.read(40001)
+        message = raw.decode("utf-8").strip()
+    except UnicodeDecodeError:
+        die("Board message must be UTF-8 text of at most 10000 characters")
+    if len(raw) > 40000 or not message or len(message.encode("utf-16-le")) > 20000:
+        die("Board message must contain between 1 and 10000 characters")
+    key = board_key(channel, args.thread, args.role, args.kind, args.key)
+    print(post_board_message(args.root, args.thread, args.role, args.kind, key, message))
+
+
 def build_parser():
     parser = argparse.ArgumentParser(description="Validated Agent Stack run state")
     parser.add_argument("--root", default=".", help="Target project root")
@@ -459,6 +589,21 @@ def build_parser():
     p = sub.add_parser("unlock")
     p.add_argument("--run", required=True)
     p.set_defaults(func=cmd_unlock)
+
+    p = sub.add_parser("board", help="Exchange curated context in Vercel Board")
+    p.set_defaults(func=cmd_board)
+    board = p.add_subparsers(dest="action", required=True)
+    board.add_parser("status", help="Show the configured channel without contacting Board")
+    p = board.add_parser("open", help="Open or reuse the resolver's thread for a run")
+    p.add_argument("--run", required=True)
+    p = board.add_parser("read", help="Read a run thread as JSON")
+    p.add_argument("--thread", required=True)
+    p.add_argument("--role", required=True, choices=BOARD_ROLES)
+    p = board.add_parser("send", help="Post a reply with UTF-8 text from stdin")
+    p.add_argument("--thread", required=True)
+    p.add_argument("--role", required=True, choices=BOARD_ROLES)
+    p.add_argument("--kind", required=True, choices=("handoff", "report", "question", "status"))
+    p.add_argument("--key", required=True, help="Stable ID for this message across retries")
 
     return parser
 

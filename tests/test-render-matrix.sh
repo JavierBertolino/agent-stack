@@ -52,12 +52,21 @@ expect "$M/.mcp.json" '"maestro"' 'claude maestro registered'
 expect "$M/.cursor/mcp.json" '"maestro"' 'cursor maestro registered'
 expect "$M/.codex/config.toml" 'mcp_servers.maestro' 'codex maestro registered'
 rm -rf "$M"
-# Mandatory skill mirrors resolve for every enabled platform.
-for skill in project-context linear-workflow governance-bootstrap openspec-workflow ux-design implementation ui-review git-delivery; do
+# Skill mirrors resolve for every enabled platform.
+for skill in project-context linear-workflow governance-bootstrap openspec-workflow ux-design implementation ui-review git-delivery vercel-board; do
   for mirror in ".opencode/skills/$skill/SKILL.md" ".claude/skills/$skill/SKILL.md" ".agents/skills/$skill/SKILL.md" ".cursor/skills/$skill/SKILL.md"; do
     cmp -s "$T/.agent-stack/skills/$skill/SKILL.md" "$T/$mirror" \
       || { printf 'FAIL render mirror %s\n' "$mirror" >&2; FAIL=1; }
   done
 done
+
+expect "$T/.agent-stack/config.conf" '^VERCEL_BOARD_CHANNEL=$' 'Board is opt-in'
+sh "$KIT_ROOT/scripts/setup-agent-stack.sh" sync --root "$T" --kit-root "$KIT_ROOT" --board-channel delivery/test >/dev/null 2>&1
+expect "$T/.agent-stack/config.conf" '^VERCEL_BOARD_CHANNEL=delivery/test$' 'Board channel configured'
+for delivery_role in resolver designer developer design-qa; do
+  expect "$T/.opencode/agents/$delivery_role.md" 'vercel-board' "Board workflow for $delivery_role"
+done
+sh "$KIT_ROOT/scripts/setup-agent-stack.sh" sync --root "$T" --kit-root "$KIT_ROOT" --board-channel none >/dev/null 2>&1
+expect "$T/.agent-stack/config.conf" '^VERCEL_BOARD_CHANNEL=none$' 'Board can be disabled'
 
 [ "$FAIL" -eq 0 ]

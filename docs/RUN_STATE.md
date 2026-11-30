@@ -43,6 +43,9 @@ scripts/run-state.py --root <project> unlock --run <id>
 - On resume, re-read external state (issue, PRs) and compare artifact and
   code hashes with the recorded values. Do not trust an old PASS after the
   implementation changed.
+- With Vercel Board enabled, `astack board open --run <id>` records the
+  channel and thread ID in `external.boardThread`. It verifies that thread
+  when the resolver resumes the run. See [Vercel Board setup](integrations.md#vercel-board).
 
 ## Watch telemetry
 

@@ -110,7 +110,7 @@ for role in resolver designer design-qa developer web-qa mobile-qa; do
   else fail "kit role $role missing"; fi
 done
 
-SKILLS="project-context linear-workflow governance-bootstrap openspec-workflow ux-design implementation ui-review git-delivery"
+SKILLS="project-context linear-workflow governance-bootstrap openspec-workflow ux-design implementation ui-review git-delivery vercel-board"
 skills_ok=1
 for skill in $SKILLS; do
   file=$KIT_ROOT/.agent-stack/skills/$skill/SKILL.md
@@ -291,6 +291,16 @@ fi
 if [ "$(get_config MCP_LINEAR_ENABLED 0)" = 1 ]; then check_ok "Linear configured"; else info "Linear not configured"; fi
 if [ "$(get_config MCP_TRELLO_ENABLED 0)" = 1 ]; then check_ok "Trello configured"; else info "Trello not configured"; fi
 if [ "$(get_config MCP_MAESTRO_ENABLED 0)" = 1 ]; then check_ok "Maestro configured"; else info "Maestro not configured"; fi
+board_channel=$(get_config VERCEL_BOARD_CHANNEL none)
+if [ "$board_channel" = none ]; then
+  info "Vercel Board not configured"
+elif command -v vb >/dev/null 2>&1 || command -v vercel >/dev/null 2>&1; then
+  check_ok "Vercel Board channel configured (CLI present)"
+else
+  info "Vercel Board channel configured, but the Board CLI is missing"
+  remediate "Install @vercel/board or a Board-capable Vercel CLI"
+  WARN=$((WARN + 1))
+fi
 
 # --- Updates ---
 printf '\nUpdates\n'

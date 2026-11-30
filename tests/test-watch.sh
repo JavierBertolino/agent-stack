@@ -54,6 +54,16 @@ if python3 "$KIT_ROOT/scripts/run-state.py" --root "$R" event \
 fi
 
 # 4. Watch server: HTML page plus read-only JSON APIs.
+python3 - "$R" <<'PY'
+import json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+events = root / '.agent-stack/runs/watch-1/events.jsonl'
+last = json.loads(events.read_text().splitlines()[-1])
+sample = 'apikey_' + '1' * 32 + '_' + '2' * 64
+last.update(type='note', detail=json.dumps({'agent':'developer','kind':'activity','doing':'Test credential '+sample}))
+with events.open('a') as fh:
+    fh.write(json.dumps(last)+'\n')
+PY
 [ -f "$KIT_ROOT/.agent-stack/templates/watch/watch.html" ] \
   || { printf 'FAIL watch template missing\n' >&2; FAIL=1; }
 PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')
@@ -92,6 +102,8 @@ data = json.loads(body)
 assert status == 200 and data["nextOffset"] >= 7, data
 types = {e.get("type") for e in data["events"]}
 assert {"agent-start", "handoff", "usage", "agent-end"} <= types, types
+sample = ('apikey_' + '1' * 32 + '_' + '2' * 64).encode()
+assert sample not in body and b'[redacted key]' in body, 'TypeSafe keys are redacted from run notes before the browser'
 status, body = get("/api/meta")
 meta = json.loads(body)
 assert status == 200 and meta["runId"] == "watch-1", meta
@@ -368,6 +380,60 @@ assert [e["text"] for e in fresh] == ["Next step."], fresh
 assert watch.build_parser().parse_args(["--no-transcripts"]).transcripts is False
 PY
 then printf 'FAIL watch harness transcripts\n' >&2; FAIL=1
+fi
+
+# The Board reader uses the official read command, validates the linked
+# channel, preserves authorship, caches reads and redacts the API response.
+if ! python3 - "$KIT_ROOT" "$T" <<'PY'
+import importlib.util, json, pathlib, subprocess, sys, threading, urllib.request
+from unittest.mock import patch
+from http.server import ThreadingHTTPServer
+kit, temp = map(pathlib.Path, sys.argv[1:])
+spec = importlib.util.spec_from_file_location("watch_board_test", kit / "scripts/watch.py")
+watch = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(watch)
+root = temp / "board-reader"
+run = root / ".agent-stack/runs/board-one"
+run.mkdir(parents=True)
+(root / ".agent-stack/config.conf").write_text("VERCEL_BOARD_CHANNEL=delivery/demo\n")
+state = {"runId": "board-one", "external": {"boardThread": {"id": "2", "channel": "delivery/demo"}}}
+(run / "state.json").write_text(json.dumps(state))
+secret = "apikey_" + "1" * 32 + "_" + "2" * 64
+payload = {"message": {"id": "2", "channel": "delivery/demo", "text": "Task " + secret,
+    "labels": {"astack-kind": "run", "astack-role": "resolver"}}, "replies": [
+    {"id": "3", "text": "Designer plan", "labels": {"astack-role": "designer"}},
+    {"id": "4", "text": "QA report relayed by resolver", "labels": {"astack-role": "resolver"}},
+    {"id": "5", "text": "Deleted", "deleted": True}]}
+server = ThreadingHTTPServer(("127.0.0.1", 0), watch.make_handler(str(root), "board-one", "", transcripts=False))
+thread = threading.Thread(target=server.serve_forever, daemon=True)
+thread.start()
+def get():
+    with urllib.request.urlopen("http://127.0.0.1:%s/api/board" % server.server_address[1]) as response:
+        return json.load(response)
+try:
+    with patch("shutil.which", return_value="vb"), patch("subprocess.run") as cli, \
+            patch.object(watch.time, "monotonic", return_value=100) as clock:
+        cli.return_value = subprocess.CompletedProcess([], 0, json.dumps(payload).encode(), b"")
+        first = get()
+        assert first["status"] == "connected", first
+        assert [m["role"] for m in first["messages"]] == ["resolver", "designer", "resolver"]
+        assert secret not in json.dumps(first) and "[redacted key]" in json.dumps(first)
+        assert cli.call_args.args[0] == ["vb", "read", "2", "--json", "--as", "astack-resolver"]
+        get()
+        assert cli.call_count == 1, "idle polling uses the cache"
+        clock.return_value = 106
+        payload["message"]["channel"] = "another/channel"
+        cli.return_value = subprocess.CompletedProcess([], 0, json.dumps(payload).encode(), b"")
+        failed = get()
+        assert failed["status"] == "unavailable" and failed["messages"] == first["messages"]
+        state["external"] = {}
+        (run / "state.json").write_text(json.dumps(state))
+        assert get() == {"messages": [], "status": "unlinked"}, "unlink clears cached messages"
+finally:
+    server.shutdown()
+    server.server_close()
+PY
+then printf 'FAIL watch Board reader\n' >&2; FAIL=1
 fi
 
 [ "$FAIL" -eq 0 ]

@@ -30,3 +30,38 @@ remediation when the toolchain, device, or build is missing.
 
 OAuth and credentials remain managed by the target tool and are never
 written by this kit.
+
+## Vercel Board
+
+Enable one Board channel for your project with the official `vb` CLI
+from `@vercel/board` or a current Vercel CLI with `vercel board` support.
+For a hosted board, select the team and board in the CLI session and verify
+the identity with `vb whoami`. Use a channel your agents can read and post to.
+
+```sh
+astack sync --board-channel delivery/my-project
+astack board status
+```
+
+Use `astack init --board-channel delivery/my-project` for a new project.
+For an existing installation, run `astack upgrade` after updating the kit
+so all four role prompts include the Board workflow.
+`astack sync --board-channel none` turns it off.
+
+For a local pilot, install the official CLI and run `vb serve --no-inspect`
+in a terminal. Set `BOARD_URL` to the URL it prints in each participating
+session before starting a run. On Windows, use a current Node.js patch
+release. The pilot was verified with Board CLI 0.57.0 and Node.js 24.22.3.
+
+The resolver opens one thread per run and sends assignments there. Designer,
+developer, and design-qa read relevant context and reply with their results.
+The resolver relays messages for roles with restricted tools. Board messages
+carry curated summaries and links. The native handoff, structured report,
+and project run state govern delivery and verification.
+
+Writes are marked `--no-sync` and can be retried with the same message key.
+Board selection and credentials use the CLI session. Keep the same Board
+and channel across sessions for a run. If Board is unavailable, native
+delegation continues and the resolver reports the integration failure.
+See [Vercel Board](https://vercel.com/docs/board) and its
+[CLI reference](https://vercel.com/docs/board/cli-reference).

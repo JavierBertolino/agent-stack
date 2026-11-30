@@ -26,6 +26,9 @@ Endpoints:
   GET /api/meta            {"mode": "pinned"|"follow", "runId": ...} plus
                            resolved OpenCode models + Jev routing from the
                            target project's .agent-stack/config.conf
+  GET /api/board[?run=ID] Published messages in the linked Vercel Board
+                           thread, read through the official CLI and cached
+                           for five seconds. Credentials stay server-side.
   GET /api/transcript[?run=ID][&since=N]
                            What each agent ran and said, read from the
                            harness's own local session store (Claude Code
@@ -39,6 +42,7 @@ Stdlib only.
 """
 
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -181,6 +185,7 @@ SECRET_PATTERNS = (
     (re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"),
      "[redacted private key]"),
     (re.compile(r"\bsk-(?:ant-|proj-|or-)?[A-Za-z0-9_-]{16,}"), "[redacted key]"),
+    (re.compile(r"(?i)\bapikey_[0-9a-f]{32}_[0-9a-f]{64}\b"), "[redacted key]"),
     (re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})"), "[redacted token]"),
     (re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}"), "[redacted token]"),
     (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[redacted key]"),
@@ -197,6 +202,17 @@ def redact(text):
     for pattern, replacement in SECRET_PATTERNS:
         text = pattern.sub(replacement, text)
     return text
+
+
+def redact_json(value):
+    """Protect strings in every JSON API, including reported run notes."""
+    if isinstance(value, str):
+        return redact(value)
+    if isinstance(value, dict):
+        return {key: redact_json(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [redact_json(item) for item in value]
+    return value
 
 
 def clip(text, max_chars, max_lines=None):
@@ -237,7 +253,8 @@ def within(path, root):
 
 def relative_path(path, root):
     if isinstance(path, str) and within(path, root) and path != root:
-        return os.path.relpath(path, root)
+        # The browser terminal uses repository-style paths on every host.
+        return os.path.relpath(path, root).replace(os.sep, "/")
     return path or ""
 
 
@@ -876,6 +893,43 @@ def make_handler(root, pinned_run_id, template_text, harness_override=None,
     config_file = os.path.join(root, ".agent-stack", "config.conf")
     indexes = {}
     indexes_lock = threading.Lock()
+    board_cache = {}
+    board_lock = threading.Lock()
+
+    def board_snapshot(run_id, state):
+        thread = state.get("external", {}).get("boardThread")
+        if not thread:
+            return {"messages": [], "status": "unlinked"}
+        with board_lock:
+            cached_at, cached = board_cache.get(run_id, (0, None))
+            if cached and cached.get("thread") == thread and time.monotonic() - cached_at < 5:
+                return cached
+            result = {"messages": [], "status": "unavailable", "thread": thread}
+            try:
+                spec = importlib.util.spec_from_file_location(
+                    "watch_run_state", os.path.join(os.path.dirname(__file__), "run-state.py"))
+                helper = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(helper)
+                channel = helper.board_channel(root)
+                thread_id = thread.get("id", "")
+                if not channel or channel != thread.get("channel") or not helper.BOARD_THREAD.fullmatch(thread_id):
+                    raise ValueError("invalid Board reference")
+                raw = json.loads(helper.read_board_thread(root, thread_id, channel, "resolver"))
+                messages = [raw["message"], *raw.get("replies", [])]
+                result = {"thread": thread, "status": "connected", "messages": [
+                    {"id": m.get("id"), "text": m.get("text", ""),
+                     "role": m.get("labels", {}).get("astack-role", ""),
+                     "author": m.get("author", {}).get("name", ""),
+                     "kind": m.get("labels", {}).get("astack-kind", ""),
+                     "createdAt": m.get("createdAt"), "editedAt": m.get("editedAt")}
+                    for m in messages if not m.get("deleted")
+                ]}
+            except (OSError, ValueError, TypeError, KeyError, AttributeError, SystemExit):
+                # A failed Board connection must leave the delivery telemetry usable.
+                if cached and cached.get("thread") == thread:
+                    result["messages"] = cached["messages"]
+            board_cache[run_id] = (time.monotonic(), result)
+            return result
 
     def transcript_index(run_id):
         with indexes_lock:
@@ -891,7 +945,7 @@ def make_handler(root, pinned_run_id, template_text, harness_override=None,
             sys.stderr.write("watch: %s\n" % (fmt % args))
 
         def _send_json(self, status, obj):
-            body = json.dumps(obj).encode("utf-8")
+            body = json.dumps(redact_json(obj)).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Cache-Control", "no-store")
@@ -946,7 +1000,7 @@ def make_handler(root, pinned_run_id, template_text, harness_override=None,
             if parsed.path == "/api/runs":
                 self._send_json(200, {"runs": list_runs(root)})
                 return
-            if parsed.path == "/api/state":
+            if parsed.path in ("/api/state", "/api/board"):
                 run_id, err_status, err_obj = self._resolve_run(query)
                 if err_status:
                     self._send_json(err_status, err_obj)
@@ -959,7 +1013,8 @@ def make_handler(root, pinned_run_id, template_text, harness_override=None,
                 except (OSError, ValueError) as exc:
                     self._send_json(500, {"error": "cannot read state: %s" % exc})
                     return
-                self._send_json(200, state)
+                self._send_json(200, board_snapshot(run_id, state)
+                                if parsed.path == "/api/board" else state)
                 return
             if parsed.path == "/api/events":
                 run_id, err_status, err_obj = self._resolve_run(query)

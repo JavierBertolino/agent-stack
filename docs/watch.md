@@ -13,12 +13,96 @@ astack watch --no-transcripts # telemetry only; never read harness sessions
 
 ## Workspace
 
+**Ver Board** opens the run's shared Vercel Board thread, with the team on
+the left and QA's latest Jev exchange on the right. Published messages keep
+their Board authors. The server reads the linked thread through the existing
+Board CLI and refreshes it every five seconds while this view is open.
+Connection failures retain the last reading and show its status. Run
+telemetry remains available throughout.
+
+**Ensayar Board** opens a Spanish teaching sequence about a task filter.
+Characters type and publish messages in one example thread. Designer's
+focus criterion is referenced by Developer and QA. Web QA sends an
+observation and question to Jev, waits for the next scene's evaluation, and
+returns its report to Resolver for publication. A correction and second
+checkpoint complete the sequence, followed by Design QA's review. Reviewers
+and publishers are both named when Resolver relays a report. Select a quoted
+reference to return to the earlier message.
+
+Use **Siguiente escena**, **Reiniciar** and **Volver a la ejecución**. Pause
+also holds pending drafts. Reduced motion publishes drafts immediately.
+Opening the Watch URL with `?demo=board` enters this rehearsal directly.
+The sequence is labeled **ENSAYO** and all its messages and Jev evaluations
+are local examples. The live view shows published Board messages and recorded
+Jev events. Draft animation belongs to the rehearsal.
+
 The viewer is one screen with no page scroll on desktop: a one-line header
 (run, phase progress, clock, connection, harness, **Models & tokens** menu,
 run picker, pause, sound), the **office** on the left, fitted to its column
 and refitted when the window resizes, with **Team interactions** in the
 space below it, and the **agent terminal** on the right at full height. On
 narrow screens the panels stack.
+
+### Presenting at 1920 × 1080
+
+Start `astack watch --open` in the project where the resolver will run.
+Choose **Fullscreen** before assigning the task. With **Follow latest run**
+selected, the open page picks up the new run automatically. **En vivo**
+shows the current run phase. Agents' own events update the map, status
+labels and team terminal on the next poll (once per second). A completed
+run is labeled **Ejecución registrada**. **Repaso** indicates that the
+presenter has stepped back. **Ir al último** resumes following the stream.
+
+In the office view, desk plates put each
+agent's name, status and action type on separate lines. Full text is kept
+out of the small desk plates: select a teammate to read their latest action
+in the inspector below the office, then use **Read terminal** for their
+complete stream. **All agents** restores the combined terminal.
+
+The terminal uses 18 px text at Full HD, full-width output cards and a
+wide reading column. **Fullscreen** opens a Spanish presentation view with
+the latest handoff, QA report or Jev exchange alongside a short feed of
+agent notes and available harness messages and tool activity. Fullscreen opens on the office, with the team terminal on the right. **Ver mapa** opens the communication map, which names each role and its job. Incoming exchanges
+add connections to the map. The highlighted arrow shows the current sender
+and recipient. The presenter can step backward and forward through exchanges,
+return to the latest one or choose **Ver oficina**. A document travels along
+the arrow for Jev exchanges. The stage strip follows the
+recorded run phase. Delegation and report counts come from recorded events.
+At delivery, a Web QA report can show Jev's latest numeric confidence for
+each named verdict alongside the report's own outcome.
+Exit presentation to inspect the full transcript and raw evidence.
+
+In the operator view, **A− / A+** adjust type from 12 to 26 px. Results preview eight
+lines and expand individually; commands remain complete. Scrollbar tracks
+are always reserved, so overflowing output cannot narrow and rewrap earlier
+cards. **Details** shows
+source labels and raw event details when needed. Agent counters reserve
+their space, including before their first event, so incoming events do not
+change the toolbar height. Hiding details does not
+discard evidence or change the incoming telemetry.
+
+Polling keeps unchanged terminal/interaction cards and their expanded state
+in place. Phase indicators, source labels and counts update only when their
+values change; active status dots remain steady. Jev answers show each
+returned value and Choice confidence directly, with the full original
+response in **Details**. A displayed `pass` is the model's returned choice;
+the QA agent still applies its confidence gate before accepting the run.
+
+**Rehearse calculator** opens a local, explicitly scripted teaching example.
+Use **Next scene** to walk through scoping, design, implementation, Web QA's
+Jev request, a blocking judgement, correction, recheck and delivery. Leave a
+few seconds between scenes to let the office visits play. Pause holds both
+the scene and movement; Restart clears the example. **Back to live** returns
+to the selected real run. The rehearsal never starts agents, calls Jev,
+builds a calculator, reads additional transcripts or writes run telemetry;
+all displayed decisions, commands, measurements and results are examples.
+
+For a real calculator demo, open `astack watch --open` in the consuming
+project, then ask its resolver to build a four-operation calculator with
+decimals, clear, keyboard support and an explicit division-by-zero state.
+Ask for design review and browser QA with Jev checkpoints. Configure Jev
+first with `astack auth jev`; the watch only observes those actual calls.
+Thinking content remains limited to what the harness records.
 
 Seven Kenney Mini Characters inhabit a real office floor plan: individual
 desks, chairs, monitors, a shared meeting table and a coffee corner. The
@@ -28,8 +112,9 @@ Jev (the robot).
 Agents sit behind their desks facing you. Each desk has a monitor turned
 three-quarters toward the room that glows by status, and a **desk plate**
 with the agent's name, status and latest real action (`✻` thinking, `$`/`●`
-command or tool, `›` message, `✓` result, `✗` error), taken from the harness
-transcript when there is one and from reported notes otherwise. An agent
+command or tool, `›` message, `✓` result, `✗` error), shown as an action type.
+The readable inspector and terminal carry the full text, taken from the
+harness transcript when there is one and from reported notes otherwise. An agent
 that is working types at the keyboard; others sit.
 
 Original idle/walk clips are pre-rendered in **eight directions**, alongside
@@ -40,7 +125,9 @@ Rendering uses two Canvas 2D layers sized to the device pixel ratio × zoom:
 
 - the **scene** layer caches floor, walls and furniture and is recomposed
   only when a desk changes (status, latest action, selection), at most about
-  eight times a second;
+  eight times a second. A decoded PNG of each completed scene is swapped
+  into view atomically, retaining the previous image until the new one is
+  ready, so discarded canvas surfaces cannot flash the office black;
 - the **actor** layer redraws only dirty rectangles around characters that
   moved or advanced an animation frame, re-drawing furniture in front of a
   character clipped to that character.
@@ -51,6 +138,8 @@ rather than crossing desks. The walk cycle advances with distance traveled,
 including when yielding to another character. There is no Three.js, WebGL,
 CDN or asset request at runtime: the server embeds `office.js` and the atlas
 into the page. Missing art falls back to labeled initials.
+Returning to the tab or restoring a discarded canvas context rebuilds both
+layers, so the cached office never requires a manual **Fit** to reappear.
 
 ### Interactive office controls
 
@@ -76,9 +165,12 @@ contain reported notes, handoff goals, report summaries or explicitly
 labeled status, never invented private reasoning. Historical events are
 not reenacted as live walks on page load.
 
-A **Jev request** is a call, not a visit: Jev walks from the QA desk to the
-requester, answers at their desk, and walks back. That is presentation of
-the recorded request/answer exchange, not an extra model call.
+A **Jev request** sends a paper from the requesting agent's desk to Jev.
+The paper waits there until a recorded response arrives, then returns as
+a green **RESPONSE** sheet. Both agents stay at their desks. Pause holds
+the document animation; reduced motion delivers without flight. No answer
+is invented while waiting, and loading history never replays old requests
+as live traffic. This visual exchange does not make an extra model call.
 
 The header and the office stage show the **harness** running Agent Stack
 (for example `OpenCode · astack 0.1.4`), taken from the project's installed
@@ -109,7 +201,9 @@ clocks. Audio is optional and off by default on each page load.
   Phase changes and Jev questions/answers appear here too. There is no
   invented dialogue or RPG narration.
 - **Reading behavior**: entries are ordered oldest-to-newest; Following
-  keeps the newest entry in view. Scrolling up holds your place.
+  keeps the newest entry in view. Scrolling up with the wheel, touch,
+  keyboard or scrollbar holds your place. Layout and viewport changes
+  do not pause following.
   “Jump to latest” resumes following. Expanded event details survive
   incoming entries and idle polling. Details can be copied.
 - **Models & tokens** (header menu): complete model routing and
@@ -217,10 +311,11 @@ Token tables do not read harness session stores.
 
 ## Read-only and offline
 
-The server implements GET for `/`, `/api/runs`, `/api/state`,
+The server implements GET for `/`, `/api/runs`, `/api/state`, `/api/board`,
 `/api/events?since=N`, `/api/transcript?since=N` and `/api/meta`.
 POST/PUT/DELETE/PATCH return 405. There are no runtime requests beyond these
-same-origin APIs. The server binds to 127.0.0.1 by default; transcripts
+same-origin APIs. The Board endpoint uses the server's configured CLI session
+to read the run's linked thread. The server binds to 127.0.0.1 by default; transcripts
 contain your sessions' commands and output, so do not expose it on a shared
 network address. Never emit API keys, session credentials or unrelated run
 data. Redaction is pattern-based, not a guarantee: if a credential appears,

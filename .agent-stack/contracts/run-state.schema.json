@@ -136,7 +136,15 @@
         "issueState": { "type": ["string", "null"] },
         "specPr": { "type": ["string", "null"] },
         "specBranch": { "type": ["string", "null"] },
-        "implPrs": { "type": "array", "items": { "type": "string" } }
+        "implPrs": { "type": "array", "items": { "type": "string" } },
+        "boardThread": {
+          "type": "object",
+          "required": ["id", "channel"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "channel": { "type": "string", "minLength": 1 }
+          }
+        }
       }
     },
     "budget": {

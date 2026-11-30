@@ -25,7 +25,9 @@
   .brand { font-size:14px; font-weight:750; white-space:nowrap; display:flex; align-items:center; letter-spacing:-.3px; }
   .brand span { display:inline-grid; place-items:center; width:22px; height:22px; margin-right:7px; border-radius:6px; background:var(--accent); color:#201b35; font-size:12px; }
   .run-id { display:flex; align-items:baseline; gap:8px; min-width:0; }
-  #change { margin:0; font-size:14px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:26vw; }
+  #change { margin:0; font-size:14px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:22vw; }
+  .run-id { flex:0 1 auto; }
+  header > button,header > details,header > select { flex-shrink:0; }
   #run { font:11px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted); white-space:nowrap; }
   .sep { width:1px; height:20px; background:var(--line); flex:none; }
   #questmap { display:flex; gap:3px; width:140px; flex:none; }
@@ -38,6 +40,10 @@
   .spacer { flex:1; min-width:0; }
   #runpick { max-width:220px; }
   #banner { display:none; padding:6px 14px; border-bottom:1px solid #7a6640; color:var(--amber); background:#1d1a12; font-size:12px; flex:none; }
+  #rehearsal-bar { display:flex; align-items:center; gap:10px; padding:8px 14px; background:#28223a; border-bottom:1px solid #645381; flex:none; flex-wrap:wrap; }
+  #rehearsal-bar[hidden] { display:none; }
+  #rehearsal-caption { flex:1; min-width:180px; color:#dfd4ff; }
+  #rehearsal-bar small { color:#c7bdd9; }
   .muted,.note { color:var(--muted); }
   .note { font-size:12px; margin:4px 0; }
   main { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) clamp(500px,42vw,960px); gap:10px; padding:10px; }
@@ -58,6 +64,17 @@
   #office-scene { pointer-events:none; }
   #office-canvas { cursor:crosshair; }
   #office-bubbles { position:absolute; inset:0; pointer-events:none; z-index:10; }
+  .office-paper { position:absolute; left:0; top:0; width:42px; height:52px; z-index:9; pointer-events:none;
+    background:#fff5db; border:2px solid #b78b48; border-radius:3px; box-shadow:0 4px 10px #1117; }
+  .office-paper::before { content:""; position:absolute; right:-2px; top:-2px; width:12px; height:12px;
+    background:linear-gradient(45deg,#ddc89c 50%,#404653 51%); border-radius:0 0 0 3px; }
+  .office-paper::after { content:""; position:absolute; left:8px; top:18px; width:22px; height:18px;
+    background:repeating-linear-gradient(to bottom,#b49c70 0 2px,transparent 2px 7px); }
+  .office-paper.response { background:#e0ffef; border-color:#4d9f85; }
+  .office-paper.response::after { background:repeating-linear-gradient(to bottom,#73a48e 0 2px,transparent 2px 7px); }
+  .office-paper span { position:absolute; top:58px; left:50%; transform:translateX(-50%); padding:3px 7px; border-radius:4px;
+    background:#282331; color:#ffe1a0; font:700 11px/1.2 system-ui,sans-serif; white-space:nowrap; letter-spacing:.7px; }
+  .office-paper.response span { background:#203d36; color:#bcffe2; }
   .office-actor-hit,.office-desk-hit { position:absolute; background:transparent; box-shadow:none; border:0; padding:0; }
   .office-actor-hit { width:50px; height:90px; border-radius:18px; z-index:3; }
   .office-desk-hit { width:152px; height:58px; border-radius:8px; z-index:2; }
@@ -75,7 +92,13 @@
   .speech.reply .speech-label { color:#afe6d7; }
   #paused-overlay { display:none; position:absolute; inset:0; z-index:15; place-items:center; background:#0b0f17b8; font-size:18px; pointer-events:none; }
   .interactions { flex:1; display:flex; flex-direction:column; min-height:110px; }
-  #log { flex:1; overflow:auto; padding:0 12px 8px; min-height:0; scrollbar-color:#4c5871 #121925; overflow-anchor:none; }
+  .agent-focus { padding:12px 16px 14px; border-top:1px solid var(--line); background:#182131; }
+  .focus-head { display:flex; gap:10px; align-items:center; }
+  #focus-name { font-size:16px; font-weight:700; color:var(--focus-agent,var(--accent)); }
+  #focus-status { color:#b8c6da; font-size:13px; }
+  #focus-terminal { margin-left:auto; flex:none; }
+  #focus-body { margin:8px 0 0; max-height:86px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:16px/1.5 system-ui,sans-serif; color:#edf2fb; }
+  #log { flex:1; overflow-y:scroll; overflow-x:hidden; scrollbar-gutter:stable; padding:0 12px 8px; min-height:0; scrollbar-color:#4c5871 #121925; overflow-anchor:none; }
   .interaction-entry { padding:8px 0; border-bottom:1px solid var(--line); }
   .interaction-entry .route { color:#d6ceff; font-weight:650; font-size:12px; }
   .interaction-entry .entry-body { margin-top:3px; font-size:12px; color:#c2ccdc; }
@@ -118,38 +141,42 @@
   .terminal-panel .panel-heading { padding-bottom:10px; align-items:flex-start; }
   .term-actions { display:flex; gap:6px; flex:none; }
   .term-actions button { font-size:12px; padding:6px 9px; }
-  #transcript-source { max-width:640px; }
+  #transcript-source { max-width:640px; flex:1 1 0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   #transcript-source.live { color:#b9e8d6; }
   #agent-filter { gap:4px; }
-  .agent-tab { display:inline-flex; align-items:center; gap:6px; }
+  .agent-tab { display:inline-flex; align-items:center; gap:6px; flex:none; white-space:nowrap; }
   .agent-tab .tab-dot { width:7px; height:7px; border-radius:50%; background:var(--agent,#8792a6); opacity:.4; flex:none; }
-  .agent-tab.live .tab-dot { opacity:1; animation:livedot 1.4s ease-in-out infinite; }
-  .agent-tab .tab-count { color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; }
-  .agent-tab .tab-count:empty { display:none; }
+  .agent-tab.live .tab-dot { opacity:1; box-shadow:0 0 5px var(--agent); }
+  .agent-tab .tab-count { color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; min-width:3ch; text-align:right; }
+  .agent-tab .tab-count:empty { visibility:hidden; }
   .agent-tab.quiet { color:#8b96aa; }
   @keyframes livedot { 50% { opacity:.35; } }
-  #console.terminal { background:#0a0e15; color:#d6ddea; font:12.5px/1.62 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    padding:10px 14px 16px; flex:1; min-height:0; overflow:auto; scrollbar-color:#4c5871 #0a0e15; overflow-anchor:none; border-top:1px solid var(--line); }
-  .terminal .activity { border:0; padding:3px 0 5px; }
+  #console.terminal { background:#0a0e15; color:#e2e9f5; font:var(--terminal-font,16px)/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    padding:10px 14px 16px; flex:1; min-height:0; overflow-y:scroll; overflow-x:hidden; scrollbar-gutter:stable; scrollbar-color:#4c5871 #0a0e15; overflow-anchor:none; border-top:1px solid var(--line); }
+  .terminal .activity { border:1px solid #263349; border-left:3px solid var(--agent); border-radius:7px; background:#101722; padding:12px 14px; margin:0 0 12px; }
+  .terminal .activity.t-status { background:transparent; border:0; border-left:2px solid #354159; border-radius:0; padding:5px 12px; }
   .terminal .t-line { display:flex; gap:8px; align-items:baseline; min-width:0; }
-  .terminal .t-who { flex:none; width:86px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--agent); font-weight:700; font-size:11.5px; }
+  .terminal .t-who { flex:none; color:var(--agent); font-weight:700; font-size:13px; }
   .terminal.single .t-who { display:none; }
   .terminal .t-glyph { flex:none; width:14px; text-align:center; color:var(--agent); }
   .terminal .t-main { flex:1; min-width:0; white-space:pre-wrap; overflow-wrap:anywhere; }
   .terminal time { flex:none; margin-left:8px; color:#566175; font-size:10.5px; }
-  .terminal .t-body { margin-left:116px; min-width:0; }
-  .terminal.single .t-body { margin-left:22px; }
+  .terminal .t-body,.terminal.single .t-body { margin:8px 0 0; min-width:0; }
+  .terminal .entry-body { font:inherit; line-height:1.6; }
+  .terminal:not(.show-metadata) details,.terminal:not(.show-metadata) .entry-source { display:none; }
+  .terminal .activity.t-status .t-main { font:13px/1.5 system-ui,sans-serif; }
+  .terminal .activity.t-status .t-body { margin:0; }
   .terminal pre { margin:0; padding:0; background:none; border:0; font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; max-height:none; overflow:visible; }
   .terminal details pre { background:#0d1420; padding:10px; max-height:280px; overflow:auto; font-size:11px; }
   .terminal details { margin:3px 0 0; } .terminal summary,.terminal .entry-source { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
   .terminal .entry-source { margin-top:2px; }
   .t-tool .t-main b { color:#f3f6fb; }
   .t-arg { color:#a8cdfa; }
-  .t-label { color:#8f9bb0; }
+  .t-label { color:#b9c7dc; font:13px/1.5 system-ui,sans-serif; }
   .t-thinking .t-glyph,.t-thought .t-glyph,.t-thinking .t-label,.t-thought .t-label { color:#c9b8ff; }
   .t-thinking .t-label,.t-thought .t-label { font-style:italic; }
-  .t-think { color:#b9b0e6; font-style:italic; }
-  .t-dim,.t-status .t-main { color:#6c7890; }
+  .t-think { color:#dbd0ff; font-style:normal; }
+  .t-dim,.t-status .t-main { color:#aab9ce; }
   .t-status .t-glyph { color:#4b566b; }
   .t-text .t-main { color:#eef2f8; }
   .t-prompt .t-glyph { color:#f6cf92; }
@@ -163,18 +190,32 @@
   .t-sum { color:#8f9bb0; }
   .terminal .t-input { margin:1px 0 0; } .terminal .t-input summary { font-size:10.5px; color:#566175; }
   .terminal .t-input summary:hover { color:#a0aec4; }
-  .t-clamp { max-height:calc(var(--lines,8) * 1.62em); overflow:hidden; }
-  .open > .t-clamp,.open .t-clamp,.terminal.expanded .t-out .t-clamp,.terminal.expanded .t-diff.t-clamp { max-height:none; }
+  .terminal .t-clamp { max-height:calc(var(--lines,8) * 1.6em); overflow:hidden; }
+  .open > .t-clamp,.open .t-clamp,.terminal.expanded .t-out .t-clamp,.terminal.expanded .t-diff.t-clamp,.terminal.expanded .t-block .t-clamp { max-height:none; }
   .t-out.t-collapsed .t-pre { display:none; } .t-out.t-collapsed.open .t-pre { display:block; }
   .t-more { background:none; border:0; padding:0; margin-top:1px; color:#7f8ca3; font:inherit; font-size:11.5px; cursor:pointer; }
   .t-more:hover { color:#c9d3e3; background:none; text-decoration:underline; }
-  .t-running { color:#f6cf92; } .t-running::after { content:" ▍"; animation:blink 1s steps(2) infinite; }
+  .t-running { color:#f6cf92; } .t-running::after { content:" ▍"; }
   @keyframes blink { 50% { opacity:0; } }
   .t-diff { margin:2px 0 3px !important; }
   .t-diff .add { color:#8fd3b6; } .t-diff .del { color:#ff9aa2; }
   .terminal .command-text { background:#121a28; border:1px solid #243149; border-radius:6px; padding:8px 10px; margin-top:3px; }
   .t-hidden { color:#6c7890; font-size:11px; padding:2px 0 8px; border-bottom:1px dashed #253047; margin-bottom:6px; }
   .terminal .empty { font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+  /* Projection: readable type while keeping the whole office in view. */
+  @media(min-width:1600px) {
+    main { grid-template-columns:minmax(0,.97fr) minmax(0,1.03fr); gap:14px; padding:14px; }
+    #console.terminal { --terminal-font:18px; padding:14px 18px; }
+    .terminal time { font-size:11.5px; color:#98a5bb; }
+    .interaction-entry .route,.interaction-entry .entry-body { font-size:14px; }
+    #agent-filter button { font-size:12.5px; padding:5px 9px; }
+    .terminal .entry-source { font-size:11px; }
+  }
+  @media(min-width:1001px) and (max-width:1599px) {
+    header { gap:6px; flex-wrap:wrap; }
+    #questmap { width:80px; }
+    .chip.harness { max-width:180px; }
+  }
   @media(prefers-reduced-motion:reduce) { .t-running::after,.agent-tab.live .tab-dot { animation:none; } }
   @media(max-width:1000px) {
     body { height:auto; overflow:auto; }
@@ -188,16 +229,132 @@
   @media(max-width:600px) {
     header { gap:6px; padding:8px; } .sep { display:none; } #questmap { width:100px; }
     main { padding:8px; gap:8px; } .vault-grid { grid-template-columns:1fr; } #runpick { max-width:150px; }
-    #console.terminal { font-size:12px; }
-    .terminal .t-who { width:62px; } .terminal .t-body { margin-left:22px; } .terminal time { display:none; }
+    #console.terminal { --terminal-font:14px; }
+    .terminal .t-who { font-size:12px; } .terminal time { display:none; }
+    .toolbar { flex-wrap:wrap; } #search { flex-basis:100%; }
+    .terminal .activity { padding:10px; }
     .bar .label { display:none; } .bar { flex-wrap:wrap; } #interaction { flex-basis:100%; }
   }
   @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; } }
+  .audience-only {display:none}
+  body.audience {background:#0d1924;color:#ecf5f8}
+  .audience .replay-notice {display:none}
+  .audience header {background:#101f2d;padding:12px 24px;gap:16px}
+  .audience header > :not(.brand,.spacer,#fullscreen,#audience-mode,#change-view),.audience .stage>.bar,.audience #agent-focus,
+  .audience #office-hint,.audience .interactions,.audience .terminal-panel,.audience #office-bubbles,.audience #rehearsal-bar small {display:none}
+  .audience #audience-mode {display:inline;color:#acdfcd;font-size:15px}
+  .audience main {grid-template-columns:minmax(0,1.48fr) minmax(0,1fr);gap:20px;padding:18px 24px 24px}
+  .audience #audience-title {display:block;font-size:clamp(25px,2.1vw,46px);letter-spacing:-.04em;margin:0 0 4px}
+  .audience .stage {border:1px solid #385465;background:#203445;border-radius:18px}
+  .audience #dispatch-board {display:grid;position:absolute;left:790px;top:385px;width:340px;box-sizing:border-box;
+    grid-template-columns:1fr 1fr;gap:10px;padding:22px;border:1px solid #526579;border-radius:15px;
+    z-index:4;pointer-events:none;background:#132535;color:#c3d4e0;font:17px system-ui}
+  #dispatch-board strong {grid-column:1/-1;color:#e3eafe;font-size:20px}
+  #dispatch-board b {display:block;color:#aff4dc;font:650 42px/1.25 system-ui}
+  .audience #office-viewport {background:#203445;max-height:55dvh;min-height:0}
+  .audience #audience-moment,.audience #audience-feed {display:flex;flex-direction:column;min-height:0}
+  .audience #audience-moment {padding:20px 24px;background:#172b39;border-radius:16px;border-left:4px solid #99e9cd}
+  .audience #audience-route {font-size:clamp(22px,1.75vw,38px);font-weight:700;color:#aff4dc}
+  .audience #audience-detail {font-size:clamp(17px,1.2vw,25px);line-height:1.42;margin:9px 0 0;overflow:auto}
+  .audience #audience-feed {border:1px solid #344858;border-radius:18px;background:#101f2d;overflow:hidden}
+  #audience-feed h2 {font-size:clamp(21px,1.45vw,32px);margin:0;padding:20px 24px;border-bottom:1px solid #324656}
+  #audience-entries {padding:0 24px;overflow:auto;scrollbar-gutter:stable;flex:1;min-height:0}
+  .audience-entry {padding:19px 0;border-bottom:1px solid #314353}
+  .audience-entry strong {font-size:17px;color:var(--ink);font-weight:650}
+  .audience-entry p {margin:7px 0 0;font-size:clamp(17px,1.14vw,25px);line-height:1.45;overflow-wrap:anywhere}
+  .audience {--stage-ink:#a1f3d5}
+  .audience main {background:radial-gradient(ellipse at 14% -30%,#223955,transparent 62%),#0c1723}
+  .audience .office-col {gap:14px}
+  .audience #audience-title {font-weight:730;line-height:1.12}
+  .audience #audience-stages {display:flex;gap:8px;margin:0 0 2px}
+  #audience-stages span {flex:1;border-top:3px solid #354454;padding:6px 0 0;font-size:clamp(13px,1vw,19px);color:#9daebf}
+  #audience-stages [aria-current] {border-color:#a1f3d5;color:#d1fff0;font-weight:700}
+  .audience #audience-moment {border-color:var(--stage-ink);background:linear-gradient(116deg,#213949,#172534 75%);box-shadow:0 12px 30px #080e1940}
+  .audience #audience-route {color:var(--stage-ink)}
+  .audience #audience-verdict:not(:empty) {display:inline-block;width:max-content;border:1px solid currentColor;border-radius:20px;color:var(--stage-ink);padding:3px 12px;margin-bottom:8px;font-weight:650}
+  .audience #dispatch-board {background:linear-gradient(120deg,#25374b,#172535);border-color:#45576f;box-shadow:0 6px 16px #02081670}
+  .audience-entry {position:relative;padding-left:18px}
+  .audience-entry::before {content:"";position:absolute;left:0;top:24px;height:10px;width:5px;border-radius:2px;background:var(--ink)}
+  #judgements {display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}
+  #judgements:empty{display:none}
+  #judgements span {border-top:2px solid #8580b7;padding:6px 0;color:#e2ddff;font:600 clamp(14px,1.15vw,24px)/1.4 system-ui}
+  .audience:not(.office-view) #stage {display:none}
+  .audience:not(.office-view) #workflow-map {display:flex;flex:1 1 auto;min-height:200px;flex-direction:column;position:relative;
+    background:#f3f3e9;color:#1a302f;border:1px solid #bfcec4;border-radius:14px;overflow:hidden}
+  #workflow-map svg {display:block;min-height:0;flex:1;width:100%;background:radial-gradient(ellipse at 50% 42%,#fffdf3,#edf0e5)}
+  #workflow-map .node-name {font:700 22px system-ui;fill:#1b3434;letter-spacing:-.6px}
+  #workflow-map .node-job {font:500 15px system-ui;fill:#4c6564}
+  #workflow-map .disc {stroke:#a5b7ad;stroke-width:1.5;fill:#e5e9db}
+  #workflow-map .hub .disc {fill:#172f31;stroke:#172f31}
+  #workflow-map .selected .disc {stroke:#007561;stroke-width:4}
+  #workflow-map .endpoint {fill:none;stroke:#17967e;stroke-width:2;opacity:0}
+  #workflow-map .selected .endpoint {opacity:.55}
+  #workflow-map .paper-mark {fill:#fff9e4;stroke:#665087;stroke-width:2}
+  #workflow-map footer {display:flex;align-items:center;gap:12px;padding:10px 18px;border-top:1px solid #c9d4ca;flex:none}
+  #workflow-map footer button {background:#fffef4;color:#173a35;border-color:#b7c8bc;min-height:34px}
+  #map-position {font:650 14px system-ui;flex:1}
+  .audience #change-view {display:block}
+  .audience main {grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+  .audience header>#change-view {display:block}
+  .audience #audience-moment {min-height:120px;flex:none;max-height:24dvh;box-sizing:border-box}
+  @media(prefers-reduced-motion:reduce){#workflow-map .travel{display:none}}
+  @media(max-width:850px){.audience main{display:flex;flex-direction:column}.audience #audience-feed{min-height:360px}}
+  #board-stage {display:none}
+  body.board-view main {display:flex;padding:18px 24px;min-height:0}
+  body.board-view main>.office-col,body.board-view #audience-feed,body.board-view .terminal-panel {display:none}
+  body.board-view #board-stage {display:grid;grid-template-columns:205px minmax(0,1fr) 340px;grid-template-rows:minmax(0,1fr);gap:22px;width:100%;min-height:0;flex:1}
+  .board-view header {flex-wrap:wrap}
+  .board-view header>:not(.brand,.spacer,#fullscreen,#board-view,#audience-mode,#pause,#board-rehearsal) {display:none}
+  body.audience header>#board-view {display:block}
+  body.board-view header>#pause,body.board-view header>#board-rehearsal {display:block}
+  #board-team {display:flex;flex-direction:column;gap:10px;overflow:auto}
+  .board-person {display:flex;align-items:center;gap:12px;text-align:left;padding:10px;background:#142331;border:1px solid #304454;border-radius:14px;min-height:100px;flex-shrink:0}
+  .board-person strong {display:block;font-size:17px;color:var(--ink)}
+  .board-person small {display:block;font-size:13px;color:#b1c2cf;margin-top:5px}
+  .board-person.writing {border-color:var(--ink);background:#243849;box-shadow:0 0 24px #b7acf915}
+  .board-person[data-state="consulting"] {border-color:#bca4e5;background:#2c263b}
+  #board-paper {position:fixed;z-index:20;top:0;left:0;width:106px;padding:14px 10px;background:#eee5ff;color:#312547;border:1px solid #9c83be;border-radius:3px 12px 3px 3px;box-shadow:0 10px 28px #0008;text-align:center;font-size:14px;pointer-events:none}
+  .board-sprite {display:block;flex-shrink:0;background-repeat:no-repeat;--sprite-start:0px;--sprite-end:0px}
+  .writing .board-sprite {animation:board-typing 1s steps(8) infinite}
+  @keyframes board-typing {from{background-position-x:var(--sprite-start)}to{background-position-x:var(--sprite-end)}}
+  #board-thread {display:flex;flex-direction:column;min-width:0;min-height:0;border:1px solid #3d5365;border-radius:18px;background:#101e2b;overflow:hidden}
+  .board-heading {padding:20px 26px;border-bottom:1px solid #344858;flex:none}
+  .board-heading h1 {font-size:25px;letter-spacing:-.5px;margin:5px 0}
+  .board-heading p {margin:0;color:#b3c5d3;font-size:14px}
+  #board-origin {color:#bfb2f6;font-size:13px}
+  #board-posts {padding:0 26px;overflow:auto;flex:1;min-height:0;scrollbar-gutter:stable}
+  .board-post {padding:20px 0;border-bottom:1px solid #2c4050;scroll-margin:18px}
+  .board-post .post-head {display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px}
+  .post-head small {margin-left:auto;color:#9bb0c1;font-size:12px}
+  .board-post p {font-size:clamp(17px,1.2vw,23px);line-height:1.5;margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+  .board-reference {display:block;border:0;border-left:3px solid var(--ink);background:#203444;padding:8px 12px;margin-bottom:12px;text-align:left;font-size:14px;color:#d5e3ed;border-radius:0 6px 6px 0}
+  .board-post.referenced {background:#384333;outline:2px solid #d9df91;outline-offset:8px;border-radius:4px}
+  #board-composer {padding:16px 26px;min-height:88px;border-top:1px solid #344858;background:#172b3a}
+  #board-writer {display:block;font-size:15px;color:#c9b8ff}
+  #board-draft {font-size:18px;margin:5px 0 0;color:#dce8f0;line-height:1.4}
+  #board-jev {display:flex;flex-direction:column;gap:16px;min-height:0;overflow:auto}
+  #board-jev h2 {margin:0;font-size:20px}
+  #board-jev .board-person {margin-bottom:0}
+  #jev-exchange {border:1px solid #62557d;border-radius:16px;background:#211e32;padding:20px;min-height:220px}
+  #jev-exchange[data-phase="request"] {animation:jev-depart .65s ease-out}
+  #jev-exchange[data-phase="response"] {animation:jev-return .65s ease-out}
+  @keyframes jev-depart {from{transform:translateX(-28px);opacity:.3}to{transform:none;opacity:1}}
+  @keyframes jev-return {from{transform:translateY(-16px);opacity:.3}to{transform:none;opacity:1}}
+  #jev-state {display:block;font-size:14px;color:#d6bbff;margin-bottom:14px}
+  #jev-question,#jev-answer {font-size:18px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+  #jev-answer:not(:empty) {border-top:1px solid #53476b;padding-top:16px;color:#e3d2ff}
+  #board-view-note {color:#a6bac8;font-size:14px;margin:0}
+  body.board-paused #board-stage * {animation-play-state:paused}
+  @media(min-width:1500px){#board-stage{max-width:1800px;margin:0 auto}}
+  @media(max-width:1100px){body.board-view #board-stage{grid-template-columns:155px minmax(0,1fr) 260px;gap:14px}.board-person{gap:5px;padding:6px}.board-person strong{font-size:15px}}
+  @media(max-width:850px){body.board-view{overflow:auto;height:auto;min-height:100dvh}body.board-view main{padding:12px}body.board-view #board-stage{display:flex;flex-direction:column}#board-team{flex-direction:row}#board-team .board-person{min-width:150px}#board-thread{min-height:520px}#board-posts{max-height:65dvh}#board-jev{min-height:300px}.board-heading,#board-composer{padding:16px}#board-posts{padding:0 16px}}
+  @media(prefers-reduced-motion:reduce){#board-stage *{animation:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <header>
   <div class="brand"><span aria-hidden="true">a</span>Agent Studio</div>
+  <span id="audience-mode" class="audience-only"></span>
   <div class="sep"></div>
   <div class="run-id"><h1 id="change">Waiting for a delivery run</h1><span id="run">__ASTACK_RUN__</span></div>
   <div id="questmap" aria-label="Delivery progress"></div>
@@ -221,10 +378,50 @@
   <select id="runpick" aria-label="Run to watch"><option value="">Follow latest run</option></select>
   <button id="pause" type="button" aria-pressed="false">Pause view</button>
   <button id="sound" type="button" aria-pressed="false">Sound off</button>
+  <button id="rehearsal" type="button" aria-pressed="false">Rehearse calculator</button>
+  <button id="board-rehearsal" type="button">Ensayar Board</button>
+  <button id="board-view" type="button" aria-pressed="false">Ver Board</button>
+  <button id="fullscreen" type="button" aria-pressed="false">Fullscreen</button>
+  <button id="change-view" type="button" class="audience-only">Ver mapa</button>
 </header>
 <div id="banner" role="status"></div>
+<div id="rehearsal-bar" hidden>
+  <div id="rehearsal-caption" role="status"></div>
+  <small>Scripted example · no agents or model calls · nothing saved</small>
+  <button id="rehearsal-next" type="button">Next scene</button>
+  <button id="rehearsal-restart" type="button">Restart</button>
+  <button id="rehearsal-exit" type="button">Back to live</button>
+</div>
 <main>
+  <section id="board-stage" aria-label="Agentes y conversación de Board" lang="es">
+    <div id="board-paper" hidden aria-hidden="true"></div>
+    <aside id="board-team" aria-label="Equipo"></aside>
+    <section id="board-thread" aria-labelledby="board-title">
+      <div class="board-heading"><span id="board-origin"></span><h1 id="board-title">Vercel Board</h1><p id="board-channel"></p></div>
+      <div id="board-posts" tabindex="0" aria-label="Mensajes del hilo"></div>
+      <div id="board-composer" role="status"><strong id="board-writer"></strong><p id="board-draft"></p></div>
+    </section>
+    <aside id="board-jev" aria-label="Consulta de QA a Jev">
+      <h2>QA consulta a Jev</h2>
+      <div id="board-jev-person"></div>
+      <section id="jev-exchange" aria-live="polite"><strong id="jev-state"></strong><p id="jev-question"></p><p id="jev-answer"></p></section>
+      <p id="board-view-note"></p>
+    </aside>
+  </section>
   <div class="office-col">
+    <h1 id="audience-title" class="audience-only"></h1>
+    <div id="audience-stages" class="audience-only" aria-label="Etapa de la entrega"><span>Inicio</span><span>Diseño</span><span>Desarrollo</span><span>Pruebas</span><span>Entrega</span></div>
+    <section id="workflow-map" class="audience-only" aria-label="Mapa de comunicación">
+      <svg viewBox="0 0 1060 455" role="img" aria-label="Agentes e intercambio seleccionado">
+        <defs>
+          <pattern id="map-grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1" fill="#bccbbd"/></pattern>
+          <marker id="map-arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="4" markerHeight="4" orient="auto"><path d="M1 1 11 6 1 11Z" fill="#087563"/></marker>
+        </defs>
+        <rect width="1060" height="455" fill="url(#map-grid)"/>
+        <g id="map-tracks"></g><g id="map-active"></g><g id="map-nodes"></g>
+      </svg>
+      <footer><span id="map-position"></span><button id="map-prev" aria-label="Intercambio anterior">←</button><button id="map-next" aria-label="Intercambio siguiente">→</button><button id="map-latest">Ir al último</button></footer>
+    </section>
     <section class="card stage" id="stage" aria-label="Agent office">
       <div class="bar"><span class="label">Office</span><span id="interaction">Click a teammate to follow them; click the floor or a desk to move.</span>
         <button type="button" id="office-tour">Tour</button><button type="button" id="office-all-home">Everyone to desks</button>
@@ -234,22 +431,31 @@
           <canvas id="office-scene" aria-hidden="true"></canvas>
           <canvas id="office-canvas" tabindex="0" aria-label="Interactive office floor. Select a teammate, click the floor to walk, click a desk to visit, or use arrow keys."></canvas>
           <div id="office-bubbles"></div>
+          <aside id="dispatch-board" class="audience-only"><strong>Coordinación del Resolver</strong><span><b id="sent-count">0</b>Delegaciones</span><span><b id="report-count">0</b>Informes</span></aside>
         </div></div></div>
         <span id="office-hint" role="status">Select a teammate, then click the floor or a desk.</span>
         <div id="paused-overlay">View paused · agents keep working</div>
+      </div>
+      <div class="agent-focus" id="agent-focus">
+        <div class="focus-head"><strong id="focus-name">Latest activity</strong><span id="focus-status"></span><button id="focus-terminal" type="button">Read terminal →</button></div>
+        <p id="focus-body">Select an agent to read their latest action here. Full commands and output appear in the terminal.</p>
       </div>
     </section>
     <section class="card interactions" aria-labelledby="log-title">
       <div class="bar"><h2 id="log-title">Team interactions</h2><span class="note">Handoffs, reports and what happens next</span></div>
       <div id="log" tabindex="0" aria-label="Team interactions, chronological"></div>
     </section>
+    <section id="audience-moment" class="audience-only"><span id="audience-verdict"></span><strong id="audience-route"></strong><p id="audience-detail"></p><div id="judgements" aria-label="Confianza informada por Jev"></div></section>
   </div>
+  <section id="audience-feed" class="audience-only"><h2>Terminal del equipo</h2><div id="audience-entries" tabindex="0"></div></section>
   <section class="card terminal-panel" aria-labelledby="console-title">
     <div class="bar"><h2 id="console-title">Agent terminal</h2><span class="note" id="transcript-source">What each agent thinks, runs and gets back, as its harness recorded it.</span>
       <span class="spacer"></span><button id="expand" type="button" aria-pressed="false">Expand output</button><button id="follow" type="button" aria-pressed="true">↓ Following</button></div>
     <div id="agent-filter" aria-label="Agent terminal filter"></div>
     <div class="toolbar"><input id="search" type="search" aria-label="Search activity" placeholder="Search commands, output, thinking…">
-      <select id="kind" aria-label="Activity type"><option value="">Everything</option><option value="thought">Thinking</option><option value="command">Commands &amp; tools</option><option value="result">Results &amp; output</option><option value="text">Messages &amp; prompts</option><option value="error">Errors</option><option value="note">Reported notes only</option></select></div>
+      <select id="kind" aria-label="Activity type"><option value="">Everything</option><option value="thought">Thinking</option><option value="command">Commands &amp; tools</option><option value="result">Results &amp; output</option><option value="text">Messages &amp; prompts</option><option value="error">Errors</option><option value="note">Reported notes only</option></select>
+      <button id="font-smaller" type="button" aria-label="Smaller terminal text">A−</button><output id="font-size" aria-live="polite">18px</output><button id="font-larger" type="button" aria-label="Larger terminal text">A+</button>
+      <button id="metadata" type="button" aria-pressed="false" title="Show source labels and raw event details">Details</button></div>
     <div id="console" class="terminal" tabindex="0" aria-label="Agent terminal output, chronological"></div>
     <div id="event-count">Waiting for activity…</div>
   </section>
@@ -266,6 +472,24 @@
     if (cls) n.className = cls;
     return n;
   };
+  const setText = (node,value) => {
+    const next = String(value == null ? "" : value);
+    if (node.textContent !== next) node.textContent = next;
+  };
+  const setAttr = (node,name,value) => {
+    const next = String(value);
+    if (node.getAttribute(name) !== next) node.setAttribute(name,next);
+  };
+  // Preserve existing cards, focus and expanded output instead of detaching
+  // whole streams. Only insert, move or remove nodes whose position changed.
+  function reconcile(box,nodes) {
+    let cursor = box.firstChild;
+    for (const node of nodes) {
+      if (node === cursor) cursor = cursor.nextSibling;
+      else box.insertBefore(node,cursor);
+    }
+    while (cursor) { const next=cursor.nextSibling; cursor.remove(); cursor=next; }
+  }
   const PHASES = ["intake","preflight","clarify","branch","specify","publish-spec","implement","review","qa","close","awaiting_merge"];
   const ROLES = ["resolver","designer","design-qa","developer","web-qa","mobile-qa","jev"];
   const LABELS = { resolver:"Resolver", designer:"Designer", "design-qa":"Design QA", developer:"Developer", "web-qa":"Web QA", "mobile-qa":"Mobile QA", jev:"Jev",
@@ -304,9 +528,13 @@
   let firstAt = null, lastAt = null, sceneMessage = "", atlas = parse($("character-atlas").textContent);
   let dirty = true, connected = false, office = null;
   let txSeq = 0, txEnabled = null, txSources = [], txErrors = [], order = 0, pendingItems = [], rendered = [], consoleTotal = 0;
-  let expanded = false, consoleStale = true;
+  let expanded = false, consoleStale = true, rehearsing = false, rehearsalStep = 0, jevRequester = null;
+  let boardRehearsing = false, boardData = {messages:[],status:"unlinked"};
+  let boardDraft = null, boardTimer = null, boardDue = 0, boardRemaining = 0, boardPollAt = 0, boardPolling = false;
   const calls = new Map(), agentCounts = {}, agentLiveAt = {}, lastBubbleAt = {};
   const openDetails = new Set();
+  const interactionNodes = new Map();
+  let vaultSignature = null;
   const terminal = () => ["awaiting_merge","dropped","blocked","done","closed"].includes(state.phase);
   function person(id) {
     if (!people[id]) people[id] = { status:"unreported", last:"", thought:null, command:null, updated:"", inferred:false };
@@ -331,7 +559,7 @@
     const label = name + (version ? " · " + version : "");
     if (JSON.stringify(harness) === harnessSignature) return;
     harnessSignature = JSON.stringify(harness);
-    $("harness").textContent = label;
+    setText($("harness"),label);
     $("harness").title = "Host: " + name + (version ? " · " + version : "") + " · " + (harness.source || "Project configuration");
     office?.setHarness(label);
   }
@@ -362,7 +590,7 @@
   function addActivity(agent, kind, body, ev, source, suffix) {
     if (!text(body).trim()) return null;
     const entry = track({ agent:agent || "run", kind, body:text(body), ts:ev.ts, ev,
-      source:source || "Agent note · self-reported", key:"activity-" + ev._offset + "-" + (suffix || activity.length) });
+      source:rehearsing ? "Scripted rehearsal · " + (source || "example decision / output") : source || "Agent note · self-reported", key:"activity-" + ev._offset + "-" + (suffix || activity.length) });
     if (ROLES.includes(agent) && kind !== "status") {
       const p = person(agent);
       p.last = entry.body; p.updated = ev.ts;
@@ -542,23 +770,32 @@
       case "jev-request": {
         person("jev").status = "active"; person("jev").inferred = false;
         const from = obj.agent || "unattributed";
+        jevRequester = from;
         const questions = obj.questions || {};
         const summary = Object.keys(questions).map(k => k + ": " + text(questions[k].instructions || questions[k])).join("\n");
         addInteraction(from, "jev", "Judgement requested", summary || "No question summary supplied.", ev);
-        office?.think("jev", summary || "Called over for judgement.", "start");
+        office?.think("jev", summary || "Judgement requested.", "start");
         if (!replay && ROLES.includes(from))
-          office?.call(from, "jev", "QA request", summary || "Requesting judgement.",
-            "Judgement requested · evaluating submitted evidence.", "Evaluating submitted evidence…");
+          office?.request(from, summary || "Requesting judgement.");
         addActivity("jev", "activity", summary || "Evaluating submitted questions.", ev, "Jev request");
         break;
       }
-      case "jev-response":
+      case "jev-response": {
         person("jev").status = "done";
-        addInteraction("jev", null, "Judgement returned", pretty(ev.detail), ev);
-        addActivity("jev", "result", pretty(ev.detail), ev, "Jev response");
+        const answers = obj.answers && typeof obj.answers === "object" ? Object.entries(obj.answers) : [];
+        const lines = answers.map(([name,answer])=>{
+          if (!answer || typeof answer !== "object") return name + ": " + text(answer);
+          if (answer.type === "choice") return name + ": " + text(answer.choice) + (answer.confidence == null ? "" : " · confidence " + answer.confidence);
+          if (answer.type === "noul") return name + ": " + text(answer.noul);
+          return name + ": " + text(answer);
+        });
+        const summary = lines.length ? (obj.model ? "Model · " + obj.model + "\n" : "") + lines.join("\n") : pretty(ev.detail);
+        addInteraction("jev", jevRequester, "Judgement returned", summary, ev);
+        addActivity("jev", "result", summary, ev, "Jev response · full payload in Details");
         office?.think("jev", "Judgement returned.", "result");
-        if (!replay) showBubble("jev", "Judgement", pretty(ev.detail), true);
+        if (!replay) office?.respond(jevRequester, summary);
         break;
+      }
       case "usage":
         if (obj.agent) {
           const input = number(obj.input), output = number(obj.output), explicit = number(obj.total);
@@ -589,8 +826,16 @@
   }
   function visibleStatus(id) { return terminal() && ["active","delegated"].includes(person(id).status) ? "partial" : person(id).status; }
   function renderTeam() {
-    $("interaction").textContent = sceneMessage || "Click a teammate to follow them; click the floor or a desk to move.";
+    setText($("interaction"),sceneMessage || "Click a teammate to follow them; click the floor or a desk to move.");
     office?.select(selectedAgent);
+    const latest = activity.filter(a => (!selectedAgent || a.agent === selectedAgent) && a.kind !== "status" && !(a.tx && a.tx.hidden)).sort(byTime).at(-1);
+    const id = selectedAgent || latest?.agent;
+    if ($("agent-focus").style.getPropertyValue("--focus-agent") !== agentColor(id)) $("agent-focus").style.setProperty("--focus-agent",agentColor(id));
+    setText($("focus-name"),id ? label(id) : "Latest activity");
+    setText($("focus-status"),id ? statusText(id) : "Select a teammate");
+    setText($("focus-body"),latest ? (latest.result?.output || latest.body) : id ? "No activity has been recorded for this agent yet." : "Select an agent to read their latest action here. Full commands and output appear in the terminal.");
+    $("focus-terminal").disabled = !id;
+    $("focus-terminal").dataset.agent = id || "";
   }
   function preserveScroll(box, render, autoFollow) {
     const top = box.scrollTop;
@@ -704,7 +949,7 @@
         break;
       default:
         main.appendChild(el("span", a.kind === "result" ? "Result" : a.kind === "error" ? "Error" : "Activity", "t-label"));
-        body.appendChild(el("p", a.body, "entry-body"));
+        body.appendChild(clampBlock(a.body, "entry-body", OUTPUT_PREVIEW));
     }
     if (a.ev) {
       if (a.kind !== "status") body.appendChild(el("div", a.source, "entry-source"));
@@ -722,28 +967,35 @@
     return item;
   }
   function patchEntry(a) {
-    if (a.node && a.node.isConnected) {
-      const box = $("console"), stick = follow;
+    if (a.node) {
+      const box = $("console"), stick = follow && a.node.isConnected;
       a.node.classList.toggle("t-failed", !!(a.result && a.result.error));
       const old = a.node.querySelector(".t-out");
-      if (old) old.replaceWith(outputBlock(a));
+      if (old) {
+        const next = outputBlock(a);
+        if (old.classList.contains("open")) next.classList.add("open");
+        if (old.querySelector(".t-out-body.open")) next.querySelector(".t-out-body")?.classList.add("open");
+        if (next.classList.contains("open") || next.querySelector(".t-out-body.open"))
+          next.querySelectorAll(".t-more").forEach(b=>{b.textContent=next.classList.contains("t-collapsed")?"hide":"collapse";});
+        old.replaceWith(next);
+      }
       if (stick) box.scrollTop = box.scrollHeight;
     } else if (!rendered.includes(a) && matches(a)) pendingItems.push(a);
   }
   function updateCount() {
     const hidden = consoleTotal - rendered.length;
-    $("event-count").textContent = consoleTotal + " matching entries" + (hidden > 0 ? " · latest " + rendered.length + " shown" : "") + " · " +
-      events.length + " run events" + (txSources.length ? " · " + txSources.length + " harness sessions" : "") + " · " + (follow ? "Following newest" : "Scroll held");
+    setText($("event-count"),consoleTotal + " matching entries" + (hidden > 0 ? " · latest " + rendered.length + " shown" : "") + " · " +
+      events.length + " run events" + (txSources.length ? " · " + txSources.length + " harness sessions" : "") + " · " + (follow ? "Following newest" : "Scroll held"));
   }
   function renderConsole() {
     const shown = activity.filter(matches).sort(byTime);
     const visible = shown.slice(-CONSOLE_LIMIT);
     $("console").classList.toggle("single", !!selectedAgent);
     preserveScroll($("console"), () => {
-      const frag = document.createDocumentFragment();
-      if (shown.length > visible.length) frag.appendChild(el("div", (shown.length - visible.length) +
+      const nodes = [];
+      if (shown.length > visible.length) nodes.push(el("div", (shown.length - visible.length) +
         " earlier entries not shown · pick an agent, a type or a search to narrow", "t-hidden"));
-      visible.forEach(a => frag.appendChild(entryNode(a)));
+      visible.forEach(a => nodes.push(a.node || entryNode(a)));
       if (!shown.length) {
         const empty = el("div", null, "empty");
         empty.appendChild(el("strong", selectedAgent ? "No matching activity from " + label(selectedAgent) : "No matching activity yet"));
@@ -751,9 +1003,9 @@
           "This agent has lifecycle or handoff events but nothing matching here. We won't invent it." :
           txEnabled ? "Commands, output and thinking appear here as soon as the harness records them for this run." :
           "Commands, results and decision summaries appear here when agents emit notes or submit report evidence."));
-        frag.appendChild(empty);
+        nodes.push(empty);
       }
-      $("console").replaceChildren(frag);
+      reconcile($("console"),nodes);
     }, follow);
     rendered = visible; consoleTotal = shown.length; pendingItems = []; consoleStale = false;
     updateCount();
@@ -781,18 +1033,23 @@
   }
   function renderSource() {
     const note = $("transcript-source");
+    if (rehearsing) {
+      note.classList.remove("live");
+      setText(note,boardRehearsing?"Ensayo de Board · mensajes y evaluaciones de ejemplo":"Scripted calculator rehearsal · example summaries and output, not recorded reasoning.");
+      return;
+    }
     note.classList.toggle("live", !!(txEnabled && txSources.length));
-    if (txEnabled === false) { note.textContent = "Harness transcripts are off for this viewer (--no-transcripts). Showing agent-reported notes only."; return; }
-    if (txEnabled === null) { note.textContent = "Showing agent-reported notes and run events."; return; }
+    if (txEnabled === false) { setText(note,"Harness transcripts are off for this viewer (--no-transcripts). Showing agent-reported notes only."); return; }
+    if (txEnabled === null) { setText(note,"Showing agent-reported notes and run events."); return; }
     if (!txSources.length) {
-      note.textContent = "No Claude Code or OpenCode session for this run found yet. Showing agent-reported notes until one appears." +
-        (txErrors.length ? " · " + txErrors[0] : "");
+      setText(note,(meta.harness?.name || "Run") + " · agent-reported decisions, commands and results" +
+        (txErrors.length ? " · " + txErrors[0] : ""));
       return;
     }
     const harnesses = [...new Set(txSources.map(src => harnessName(src.harness)))].join(" + ");
     const agents = [...new Set(txSources.map(src => label(src.agent)))].join(", ");
-    note.textContent = "Live from " + harnesses + " · " + txSources.length + " session" + (txSources.length === 1 ? "" : "s") +
-      " (" + agents + ") · read-only, secrets redacted.";
+    setText(note,"Live from " + harnesses + " · " + txSources.length + " session" + (txSources.length === 1 ? "" : "s") +
+      " (" + agents + ") · read-only, secrets redacted.");
   }
   function ensureTab(id) {
     if (!id || $("filter-" + id)) return;
@@ -808,22 +1065,25 @@
       const id = b.id.slice("filter-".length);
       if (id === "all") return;
       const count = agentCounts[id] || 0;
-      b.querySelector(".tab-count").textContent = count ? String(count) : "";
+      setText(b.querySelector(".tab-count"),count ? String(count) : "");
       b.classList.toggle("quiet", !count);
       b.classList.toggle("live", !paused && now - (agentLiveAt[id] || 0) < 20000);
-      b.setAttribute("aria-pressed", String(id === selectedAgent));
+      setAttr(b,"aria-pressed",id === selectedAgent);
       if (ROLES.includes(id)) {
         const m = modelOf(id);
         b.title = label(id) + " · " + statusText(id) + " · " + m.model + " · effort " + (m.effort || "not reported");
       }
     });
-    $("filter-all").setAttribute("aria-pressed", String(!selectedAgent));
+    setAttr($("filter-all"),"aria-pressed",!selectedAgent);
   }
   function renderLog() {
     preserveScroll($("log"), () => {
-      const frag = document.createDocumentFragment();
+      const nodes = [];
       const shown = interactions.filter(e => !selectedAgent || e.from === selectedAgent || e.to === selectedAgent);
       shown.slice(-250).forEach(e => {
+        const signature = JSON.stringify([e.from,e.to,e.title,e.body,e.verdict]);
+        const cached = interactionNodes.get(e.key);
+        if (cached && cached.signature === signature) { nodes.push(cached.node); return; }
         const item = el("article", null, "interaction-entry");
         const head = el("div", null, "entry-head");
         head.appendChild(el("span", label(e.from) + (e.to ? " → " + label(e.to) : ""), "route"));
@@ -833,13 +1093,19 @@
         item.appendChild(el("strong", e.title, "entry-body"));
         if (e.body) item.appendChild(el("p", e.body, "entry-body"));
         item.appendChild(rawDetails(e.ev, e.key));
-        frag.appendChild(item);
+        interactionNodes.set(e.key,{node:item,signature});
+        nodes.push(item);
       });
-      if (!shown.length) frag.appendChild(el("div", "No handoffs or reports recorded for this selection yet.", "empty"));
-      $("log").replaceChildren(frag);
+      if (!shown.length) nodes.push(el("div", "No handoffs or reports recorded for this selection yet.", "empty"));
+      reconcile($("log"),nodes);
+      const keep = new Set(interactions.slice(-250).map(e=>e.key));
+      for (const key of interactionNodes.keys()) if (!keep.has(key)) interactionNodes.delete(key);
     }, follow);
   }
   function renderVault() {
+    const signature = JSON.stringify(ROLES.map(id=>[modelOf(id),usage[id]]));
+    if (signature === vaultSignature) return;
+    vaultSignature = signature;
     const models = document.querySelector("#models tbody"), tokens = document.querySelector("#tokens tbody");
     models.replaceChildren(); tokens.replaceChildren();
     ROLES.forEach(id => {
@@ -851,33 +1117,44 @@
     });
   }
   function render(rebuildConsole) {
+    renderBoard();
+    renderAudience();
     renderTeam();
     if (rebuildConsole === false && !consoleStale) flushActivity(); else renderConsole();
     renderLog(); renderVault(); renderTabs(); dirty = false;
   }
   function updateClock() {
-    if (firstAt == null) { $("clock").textContent = "--:--"; return; }
+    if (firstAt == null) { setText($("clock"),"--:--"); return; }
     const end = terminal() ? lastAt : Date.now();
     const seconds = Math.max(0, Math.floor((end - firstAt) / 1000));
-    $("clock").textContent = (seconds >= 3600 ? Math.floor(seconds / 3600) + ":" : "") +
-      String(Math.floor(seconds / 60) % 60).padStart(2,"0") + ":" + String(seconds % 60).padStart(2,"0");
+    setText($("clock"),(seconds >= 3600 ? Math.floor(seconds / 3600) + ":" : "") +
+      String(Math.floor(seconds / 60) % 60).padStart(2,"0") + ":" + String(seconds % 60).padStart(2,"0"));
     $("clock").title = terminal() ? "Time between first and last recorded events" : "Time since first recorded event";
   }
   function renderState() {
-    $("change").textContent = state.changeId || "Waiting for a delivery run";
-    $("run").textContent = state.runId || runId || "No run yet";
-    $("phase").textContent = (state.phase || "waiting").replaceAll("_"," ");
-    $("questmap").replaceChildren();
-    const idx = PHASES.indexOf(state.phase);
-    PHASES.forEach((ph, i) => { const n = el("span", null, "phase-node" + (i === idx ? " current" : i < idx ? " done" : "")); n.title = ph; $("questmap").appendChild(n); });
+    setText($("change"),state.changeId || "Waiting for a delivery run");
+    setText($("run"),state.runId || runId || "No run yet");
+    setText($("phase"),(state.phase || "waiting").replaceAll("_"," "));
+    const phase = state.phase || "waiting";
+    if ($("questmap").dataset.phase !== phase) {
+      $("questmap").dataset.phase = phase;
+      const idx = PHASES.indexOf(phase);
+      reconcile($("questmap"),PHASES.map((ph, i) => { const n = el("span", null, "phase-node" + (i === idx ? " current" : i < idx ? " done" : "")); n.title = ph; return n; }));
+    }
     updateClock();
   }
   function reset(id) {
+    $("board-paper").getAnimations().forEach(a=>a.cancel());$("board-paper").hidden=true;
+    $("jev-exchange").dataset.key="";$("jev-exchange").dataset.phase="idle";
+    clearTimeout(boardTimer); boardTimer = null; boardDraft = null; boardPollAt = 0;
+    boardData = {messages:[],status:"unlinked"};
     runId = id; offset = 0; state = {}; events = []; activity = []; interactions = [];
     people = {}; reportedModels = {}; usage = {}; firstAt = lastAt = null; sceneMessage = "";
+    jevRequester = null;
     txSeq = 0; txSources = []; txErrors = []; pendingItems = []; rendered = []; consoleTotal = 0; calls.clear(); consoleStale = true;
     [agentCounts, agentLiveAt, lastBubbleAt].forEach(map => Object.keys(map).forEach(k => delete map[k]));
     openDetails.clear(); dirty = true; follow = true;
+    interactionNodes.clear(); vaultSignature = null;
     office?.reset();
     $("console").scrollTop = $("log").scrollTop = 0;
     updateFollow();
@@ -888,7 +1165,7 @@
     return r.json();
   }
   async function poll() {
-    if (paused || polling) return;
+    if (paused || polling || rehearsing) return;
     polling = true;
     const version = generation;
     try {
@@ -907,7 +1184,10 @@
       renderHarness();
       const target = selectedRun || (runs[0] || {}).runId;
       if (!target) {
-        $("connection").textContent = "Waiting for run";
+        if(runId){reset(null);renderState();}
+        connected=true;
+        renderAudience();
+        setText($("connection"),"Waiting for run");
         $("banner").style.display = "block"; $("banner").textContent = "Start a delivery run. The workspace will follow it automatically.";
         if (dirty) render();
         return;
@@ -921,17 +1201,20 @@
       if (version !== generation || paused) return;
       if (JSON.stringify(state) !== JSON.stringify(nextState)) dirty = true;
       state = nextState;
+      pollBoard(() => version === generation && !rehearsing && !paused);
       const replay = offset === 0;
       (batch.events || []).forEach(ev => { events.push(ev); ingest(ev, replay); });
       offset = batch.nextOffset == null ? offset : batch.nextOffset;
       if (tx) ingestTranscript(tx); else if (txEnabled !== null) { txEnabled = null; renderSource(); }
       $("banner").style.display = "none";
-      $("connection").textContent = terminal() ? "● Run " + (state.phase === "awaiting_merge" ? "complete" : state.phase) : "● Live · read-only";
+      setText($("connection"),terminal() ? "● Run " + (state.phase === "awaiting_merge" ? "complete" : state.phase) : "● Live · read-only");
+      if(!connected)dirty=true;
       connected = true;
       renderState();
       if (dirty || consoleStale) render(false); else flushActivity();
     } catch (err) {
       connected = false; $("connection").textContent = "Disconnected";
+      renderAudience();
       $("banner").style.display = "block"; $("banner").textContent = "Waiting for telemetry · " + err.message;
     } finally { polling = false; }
   }
@@ -942,14 +1225,15 @@
     office?.visit(from,to,title,text(body),text(reply),preview,options);
   }
   function updateFollow() {
-    $("follow").textContent = follow ? "↓ Following" : "↓ Jump to latest";
-    $("follow").setAttribute("aria-pressed", String(follow));
+    setText($("follow"),follow ? "↓ Following" : "↓ Jump to latest");
+    setAttr($("follow"),"aria-pressed",follow);
   }
   {
     const all = el("button", null, "agent-tab"); all.id = "filter-all"; all.type = "button";
     all.appendChild(el("span", "All agents", "tab-name"));
     all.onclick = () => { selectedAgent = ""; render(); }; $("agent-filter").appendChild(all);
     ROLES.forEach(ensureTab);
+    ensureTab("run");
   }
   let searchTimer = 0;
   $("search").oninput = e => {
@@ -963,15 +1247,55 @@
     $("expand").textContent = expanded ? "Collapse output" : "Expand output";
   };
   $("kind").onchange = e => { selectedKind = e.target.value; renderConsole(); };
+  $("focus-terminal").onclick = () => {
+    selectedAgent = $("focus-terminal").dataset.agent; follow = true; updateFollow(); render(); $("console").focus({preventScroll:true});
+  };
+  let terminalFont = innerWidth >= 1600 ? 18 : innerWidth <= 600 ? 14 : 16;
+  function resizeTerminalFont(delta) {
+    terminalFont = Math.max(12,Math.min(26,parseFloat(getComputedStyle($("console")).fontSize) + delta));
+    $("console").style.setProperty("--terminal-font",terminalFont + "px");
+    $("font-size").textContent = terminalFont + "px";
+    $("font-smaller").disabled = terminalFont === 12; $("font-larger").disabled = terminalFont === 26;
+    if (follow) $("console").scrollTop = $("console").scrollHeight;
+  }
+  $("font-smaller").onclick = () => resizeTerminalFont(-2);
+  $("font-larger").onclick = () => resizeTerminalFont(2);
+  $("font-size").textContent = terminalFont + "px";
+  window.addEventListener("resize", () => {
+    terminalFont = parseFloat(getComputedStyle($("console")).fontSize);
+    $("font-size").textContent = terminalFont + "px";
+  });
+  $("metadata").onclick = () => {
+    const shown = $("console").classList.toggle("show-metadata");
+    $("metadata").setAttribute("aria-pressed",String(shown));
+    if (follow) $("console").scrollTop = $("console").scrollHeight;
+  };
   $("follow").onclick = () => {
-    follow = true; updateFollow();
+    follow = true; manualScrollUntil = 0; updateFollow();
     ["console","log"].forEach(id => { $(id).scrollTop = $(id).scrollHeight; });
     updateCount();
   };
-  ["console","log"].forEach(id => $(id).addEventListener("scroll", () => {
+  let manualScrollUntil = 0;
+  ["console","log"].forEach(id => {
     const box = $(id);
-    if (box.scrollTop + box.clientHeight < box.scrollHeight - 36) { follow = false; updateFollow(); }
-  }, { passive:true }));
+    const readingIntent = () => { manualScrollUntil = performance.now() + 700; };
+    box.addEventListener("wheel",readingIntent,{passive:true});
+    box.addEventListener("touchmove",readingIntent,{passive:true});
+    box.addEventListener("pointerdown",e=>{
+      const gutter = box.offsetWidth - box.clientWidth;
+      if (gutter > 0 && e.clientX >= box.getBoundingClientRect().right - gutter) readingIntent();
+    },{passive:true});
+    box.addEventListener("keydown",e=>{
+      if (["ArrowUp","ArrowDown","PageUp","PageDown","Home","End"," "].includes(e.key)) readingIntent();
+    });
+    box.addEventListener("scroll", () => {
+      // Layout, viewport changes and programmatic updates can emit scroll
+      // events too. Only a reader's input should turn following off.
+      if (follow && performance.now() <= manualScrollUntil && box.scrollTop + box.clientHeight < box.scrollHeight - 36) {
+        follow = false; updateFollow();
+      }
+    }, {passive:true});
+  });
   $("runpick").onchange = () => { selectedRun = $("runpick").value; generation++; reset(null); poll(); };
   if(window.AgentOffice) {
     office=window.AgentOffice.create({ canvas:$("office-canvas"),scene:$("office-scene"),world:$("office-world"),
@@ -1005,9 +1329,552 @@
     $("pause").textContent = value ? "Resume view" : "Pause view"; $("pause").setAttribute("aria-pressed", String(value));
     $("paused-overlay").style.display = value ? "grid" : "none"; renderTeam();
     office?.pause(value);
+    document.body.classList.toggle("board-paused",value);
+    $("board-paper").getAnimations().forEach(a=>value?a.pause():a.play());
+    if (boardDraft) {
+      if (value) {boardRemaining = Math.max(0,boardDue-performance.now()); clearTimeout(boardTimer); boardTimer=null;}
+      else scheduleBoardPost();
+    }
+    renderBoard();
+    renderAudience();
     if (!value) poll();
   }
   $("pause").onclick = () => setPaused(!paused);
+  // Local teaching fixture. Never sent to the server or mixed with real runs.
+  const rehearsalScenes = [
+    { title:"Resolver scopes the calculator", phase:"specify", entries:[
+      ["agent-start",{agent:"resolver",doing:"Plan a small calculator delivery."}],
+      ["note",{agent:"resolver",kind:"thought",doing:"One screen, four operations, decimals, clear and keyboard input. Ask for evidence at each handoff."}],
+      ["handoff",{phase:"proposal",targetAgent:"designer",artifacts:{acceptanceCriteria:["Design a readable keypad, visible focus and a division-by-zero message."]}}]
+    ]},
+    { title:"Designer returns the interaction plan", phase:"specify", entries:[
+      ["agent-start",{agent:"designer"}],
+      ["note",{agent:"designer",kind:"thought",doing:"Keep the display above a four-column keypad; keyboard and clicks must share the same behavior."}],
+      ["report",{role:"designer",status:"done",verdict:"PASS",results:"Layout and states defined: default, focused, result and error.",nextAction:"Resolver delegates implementation."}]
+    ]},
+    { title:"Developer implements one shared state", phase:"implement", entries:[
+      ["handoff",{phase:"implement",targetAgent:"developer",artifacts:{acceptanceCriteria:["Implement the approved calculator and verify arithmetic plus keyboard input."]}}],
+      ["agent-start",{agent:"developer"}],
+      ["note",{agent:"developer",kind:"thought",doing:"Use one input reducer for buttons and keys so both paths produce identical results."}],
+      ["note",{agent:"developer",kind:"command",doing:"node --test tests/calculator.test.js"}],
+      ["note",{agent:"developer",kind:"result",doing:"Example output: 12 tests passed · arithmetic, decimals, clear and keyboard input."}],
+      ["report",{role:"developer",status:"done",verdict:"PASS",results:"Calculator implementation ready for review."}]
+    ]},
+    { title:"Web QA asks Jev for judgement", phase:"qa", entries:[
+      ["handoff",{phase:"qa",targetAgent:"web-qa",verification:{plan:["Inspect focus and error readability against the design."]}}],
+      ["agent-start",{agent:"web-qa"}],
+      ["jev-request",{agent:"web-qa",questions:{errorContrast:{instructions:"The error label measures 3.1:1. Does this meet the agreed 4.5:1 requirement?"}}}]
+    ]},
+    { title:"Jev flags the contrast failure", phase:"review", entries:[
+      ["jev-response",{verdict:"BLOCKING",reason:"3.1:1 is below the agreed 4.5:1 threshold. Increase the error-label contrast."}],
+      ["report",{role:"web-qa",status:"blocked",verdict:"BLOCKING",results:"Error text contrast fails the agreed criterion.",nextAction:"Return to Developer for a focused fix."}]
+    ]},
+    { title:"Resolver routes the correction", phase:"implement", entries:[
+      ["handoff",{phase:"rework",targetAgent:"developer",artifacts:{acceptanceCriteria:["Increase error-label contrast and preserve all calculator behavior."]}}],
+      ["agent-start",{agent:"developer"}],
+      ["note",{agent:"developer",kind:"command",doing:"node --test tests/calculator.test.js"}],
+      ["note",{agent:"developer",kind:"result",doing:"Example output: 12 tests passed. Error text updated."}],
+      ["report",{role:"developer",status:"done",verdict:"PASS",results:"Contrast correction ready for recheck."}]
+    ]},
+    { title:"Web QA rechecks with Jev", phase:"qa", entries:[
+      ["agent-start",{agent:"web-qa"}],
+      ["jev-request",{agent:"web-qa",questions:{errorContrast:{instructions:"The revised error label measures 7.2:1 with unchanged copy and focus. Is the contrast issue resolved?"}}}]
+    ]},
+    { title:"Jev accepts the correction", phase:"qa", entries:[
+      ["jev-response",{verdict:"PASS",reason:"7.2:1 exceeds the agreed 4.5:1 threshold. The contrast issue is resolved."}],
+      ["report",{role:"web-qa",status:"done",verdict:"PASS",results:"Revised error and focus states meet the design criteria."}]
+    ]},
+    { title:"Browser checks and delivery", phase:"awaiting_merge", entries:[
+      ["handoff",{phase:"qa",targetAgent:"web-qa",verification:{plan:["Check click and keyboard flows at desktop and mobile widths."]}}],
+      ["agent-start",{agent:"web-qa"}],
+      ["note",{agent:"web-qa",kind:"command",doing:"npx playwright test tests/calculator.spec.js"}],
+      ["note",{agent:"web-qa",kind:"result",doing:"Example output: desktop and mobile browser checks passed; no horizontal overflow."}],
+      ["report",{role:"web-qa",status:"done",verdict:"PASS",results:"Click, keyboard, clear and division-by-zero flows checked."}],
+      ["agent-end",{agent:"resolver",status:"done",summary:"Evidence collected. Calculator ready for human review and merge."}]
+    ]}
+  ];
+  function nextRehearsalScene() {
+    const scenes = boardRehearsing ? boardScenes : rehearsalScenes;
+    if (!rehearsing || paused || rehearsalStep >= scenes.length) return;
+    commitBoardPost();
+    const scene = scenes[rehearsalStep++];
+    // Scene changes are explicit cuts, so rapidly advancing never leaves a
+    // backlog of old handoff walks hiding the current Jev exchange.
+    office?.settle();
+    state.phase = scene.phase;
+    (scene.entries || []).forEach(([type,detail]) => {
+      const ev = {type,detail:JSON.stringify(detail),ts:new Date().toISOString(),runId,phase:scene.phase,_offset:events.length};
+      events.push(ev); ingest(ev, type === "handoff" && scene.entries.some(e => e[0] === "jev-request"));
+    });
+    if (scene.post) {
+      boardDraft = {...scene.post,id:String(boardData.messages.length+1)};
+      boardRemaining = 1500;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) commitBoardPost();
+      else scheduleBoardPost();
+    }
+    $("rehearsal-caption").textContent = (boardRehearsing ? "ENSAYO" : "REHEARSAL") + " · " + rehearsalStep + "/" + scenes.length + " · " + scene.title;
+    $("rehearsal-next").disabled = rehearsalStep === scenes.length;
+    $("connection").textContent = "● Scripted rehearsal";
+    renderState(); renderSource(); render();
+  }
+  function startRehearsal() {
+    boardRehearsing = false; setBoardView(false);
+    rehearsing = true; generation++; rehearsalStep = 0;
+    reset("calculator-rehearsal");
+    state = {runId,changeId:"Calculator · scripted rehearsal",phase:"specify"};
+    meta = {harness:{name:"Scripted rehearsal",source:"Local presentation fixture"}};
+    selectedAgent = searchText = selectedKind = "";
+    $("search").value = $("kind").value = "";
+    clearTimeout(searchTimer);
+    $("runpick").disabled = true;
+    $("rehearsal").setAttribute("aria-pressed","true");
+    $("rehearsal-bar").hidden = false; $("banner").style.display = "none";
+    setPaused(false); renderHarness(); nextRehearsalScene();
+  }
+  $("rehearsal").onclick = startRehearsal;
+  $("rehearsal-restart").onclick = () => boardRehearsing ? startBoardRehearsal() : startRehearsal();
+  $("rehearsal-next").onclick = nextRehearsalScene;
+  $("rehearsal-exit").onclick = () => {
+    rehearsing = false; boardRehearsing = false; generation++; reset(null);
+    meta = {}; txEnabled = null;
+    $("runpick").disabled = false;
+    $("rehearsal").setAttribute("aria-pressed","false"); $("rehearsal-bar").hidden = true;
+    renderState(); renderSource(); render(); setPaused(false);
+  };
+  // Board messages come from the linked thread. Only this local rehearsal
+  // animates drafting, because the live Board API exposes published messages.
+  const boardScenes = [
+    {title:"Resolver publica el encargo",phase:"specify",post:{role:"resolver",text:"@designer Definí el filtro de tareas por Estado y cómo recuperar la lista cuando queda vacía."}},
+    {title:"Designer deja el criterio en el hilo",phase:"specify",post:{role:"designer",text:"Si el filtro deja la lista vacía, mostramos ‘Ver todas las tareas’. Al recuperar la lista, el foco vuelve a Estado.",reference:"1"}},
+    {title:"Resolver pasa el trabajo a Developer",phase:"implement",post:{role:"resolver",text:"@developer Implementá el filtro y la recuperación siguiendo el criterio de Designer en #2.",reference:"2"}},
+    {title:"Developer publica su entrega",phase:"implement",post:{role:"developer",text:"Filtro y estado vacío implementados. La recuperación restaura las tres tareas. Listo para revisar con teclado.",reference:"2"}},
+    {title:"Resolver pide la prueba a Web QA",phase:"qa",post:{role:"resolver",text:"@web-qa Probá la entrega #4. Verificá que Enter recupere las tareas y devuelva el foco a Estado, como acordamos en #2.",reference:"4"}},
+    {title:"Web QA envía evidencia y pregunta a Jev",phase:"qa",entries:[
+      ["agent-start",{agent:"web-qa"}],
+      ["jev-request",{agent:"web-qa",state:{observation:"Enter restaura las tres tareas. document.activeElement es body."},questions:{focus_verdict:{type:"choice",instructions:"El criterio exige devolver el foco a Estado. Enter restaura las tres tareas, pero el elemento enfocado es body. ¿Se cumplió el criterio?"}}}]
+    ]},
+    {title:"Jev devuelve la evaluación a Web QA",phase:"qa",entries:[
+      ["jev-response",{agent:"web-qa",answers:{focus_verdict:{type:"choice",choice:"fail",confidence:.98}},reason:"Las tareas volvieron, pero el foco quedó en body. El criterio de foco requiere corrección."}]
+    ]},
+    {title:"Resolver publica el informe de Web QA",phase:"review",post:{role:"resolver",reviewer:"web-qa",verdict:"BLOCKING",text:"Web QA encontró un bloqueo. La lista vuelve, pero el foco queda en body. La evaluación de Jev coincide. Hay que cumplir el criterio de Designer en #2.",reference:"2"},entries:[
+      ["report",{role:"web-qa",status:"blocked",verdict:"BLOCKING",results:"La recuperación deja el foco en body.",nextAction:"Corregir el foco según el criterio de Designer."}]
+    ]},
+    {title:"Resolver pide la corrección en el mismo hilo",phase:"implement",post:{role:"resolver",text:"@developer Al recuperar la lista, devolvé el foco al selector Estado. Es el criterio que acordamos en #2.",reference:"2"}},
+    {title:"Developer entrega la corrección",phase:"implement",post:{role:"developer",text:"Corregido. La recuperación restaura las tres tareas y enfoca Estado. Listo para repetir la prueba.",reference:"7"}},
+    {title:"Web QA consulta el resultado corregido",phase:"qa",entries:[
+      ["jev-request",{agent:"web-qa",state:{observation:"Enter restaura tres tareas. document.activeElement es select#estado. El contorno de foco es visible."},questions:{focus_verdict:{type:"choice",instructions:"Después de Enter vuelven tres tareas, select#estado recibe el foco y su contorno es visible. ¿Se cumplió el criterio de recuperación?"}}}]
+    ]},
+    {title:"Jev devuelve la nueva evaluación",phase:"qa",entries:[
+      ["jev-response",{agent:"web-qa",answers:{focus_verdict:{type:"choice",choice:"pass",confidence:.99}},reason:"La lista se recupera y Estado recibe el foco visible."}]
+    ]},
+    {title:"Resolver publica la aprobación de QA",phase:"qa",post:{role:"resolver",reviewer:"web-qa",verdict:"PASS",text:"Web QA repitió la prueba. Enter restaura las tres tareas y el foco visible vuelve a Estado. Checkpoint de Jev aprobado.",reference:"8"},entries:[
+      ["report",{role:"web-qa",status:"done",verdict:"PASS",results:"Recuperación y foco verificados en el ensayo."}]
+    ]},
+    {title:"Design QA confirma el diseño y Resolver cierra",phase:"awaiting_merge",post:{role:"resolver",reviewer:"design-qa",verdict:"PASS",text:"Design QA revisó el filtro, el estado vacío y la recuperación contra el diseño #2. Aprobado. La entrega queda lista para revisión humana.",reference:"2"},entries:[
+      ["report",{role:"design-qa",status:"done",verdict:"PASS",results:"El resultado cumple el diseño del ensayo."}]
+    ]}
+  ];
+  function setBoardView(enabled) {
+    document.body.classList.toggle("board-view",enabled);
+    setAttr($("board-view"),"aria-pressed",enabled);
+    setText($("board-view"),enabled?"Volver al Watch":"Ver Board");
+    if (enabled) {renderBoard(); if (!rehearsing) pollBoard(() => !rehearsing);}
+    else requestAnimationFrame(() => $("zoom-fit").click());
+  }
+  $("board-view").onclick = () => setBoardView(!document.body.classList.contains("board-view"));
+  $("board-rehearsal").onclick = startBoardRehearsal;
+  function startBoardRehearsal() {
+    rehearsing = boardRehearsing = true; generation++; rehearsalStep=0;
+    reset("board-rehearsal");
+    state={runId,changeId:"Filtro de tareas",phase:"specify"};
+    meta={harness:{name:"Ensayo de Board",source:"Local presentation fixture"}};
+    boardData={messages:[],status:"rehearsal",thread:{id:"demo",channel:"delivery/demo"}};
+    $("runpick").disabled=true;
+    $("rehearsal-bar").hidden=false;
+    $("banner").style.display="none";
+    $("rehearsal-next").textContent="Siguiente escena";
+    $("rehearsal-restart").textContent="Reiniciar";
+    $("rehearsal-exit").textContent="Volver a la ejecución";
+    $("rehearsal").setAttribute("aria-pressed","true");
+    setPaused(false); setBoardView(true); renderHarness(); nextRehearsalScene();
+  }
+  function scheduleBoardPost() {
+    clearTimeout(boardTimer);
+    boardDue=performance.now()+boardRemaining;
+    boardTimer=setTimeout(commitBoardPost,boardRemaining);
+  }
+  function commitBoardPost() {
+    clearTimeout(boardTimer); boardTimer=null;
+    if (!boardDraft) return;
+    boardData.messages.push(boardDraft); boardDraft=null; renderBoard();
+  }
+  async function pollBoard(isCurrent) {
+    if (!runId || rehearsing || boardPolling || !document.body.classList.contains("board-view") || Date.now()-boardPollAt<5000) return;
+    const target=runId;
+    boardPollAt=Date.now(); boardPolling=true;
+    try {
+      const data=await api("api/board?run="+encodeURIComponent(target));
+      if (target===runId && isCurrent()) {boardData=data;renderBoard();}
+    } catch {
+      if (target===runId && isCurrent()) {boardData={...boardData,status:"unavailable"};renderBoard();}
+    } finally {boardPolling=false;}
+  }
+  function boardPerson(id,container) {
+    let node=document.getElementById("board-person-"+id);
+    if (node) return node;
+    node=el("div",null,"board-person");node.id="board-person-"+id;
+    node.style.setProperty("--ink",agentColor(id));
+    const sprite=el("span",null,"board-sprite");sprite.setAttribute("aria-hidden","true");
+    const copy=el("div");copy.append(el("strong",label(id)),el("small",""));
+    node.append(sprite,copy);container.append(node);return node;
+  }
+  function renderBoard() {
+    if (!document.body.classList.contains("board-view")) return;
+    const messages=boardData.messages||[], draft=boardDraft;
+    setText($("board-origin"),boardRehearsing?"ENSAYO · mensajes y evaluaciones de ejemplo":boardData.status==="connected"?"Vercel Board · mensajes publicados":boardData.status==="unavailable"?"Board sin conexión · última lectura disponible":"Board sin hilo asociado a esta ejecución");
+    setText($("board-title"),state.changeId||"Vercel Board");
+    setText($("board-channel"),boardData.thread?"Vercel Board · "+boardData.thread.channel+" · Hilo #"+boardData.thread.id:"Los mensajes aparecerán al vincular el hilo de la ejecución.");
+    const posts=$("board-posts"), signature=JSON.stringify(messages);
+    if (posts.dataset.messages!==signature) {
+      const wasFollowing=posts.scrollTop+posts.clientHeight>=posts.scrollHeight-50;
+      const nodes=messages.map(m=>{
+        const existing=document.getElementById("board-post-"+m.id);
+        if(existing?.dataset.message===JSON.stringify(m))return existing;
+        const item=el("article",null,"board-post");item.id="board-post-"+m.id;
+        item.dataset.message=JSON.stringify(m);
+        item.style.setProperty("--ink",agentColor(m.role));
+        const head=el("div",null,"post-head");
+        head.append(el("strong",m.role?label(m.role):m.author||"Autor sin identificar"));
+        if(m.author&&m.role)head.append(el("span",m.author));
+        head.append(el("small","#"+m.id));
+        item.append(head);
+        if(m.reviewer)item.append(el("small","Informe de "+label(m.reviewer)+" · publica "+label(m.role)));
+        const referenceId=m.reference||Array.from(m.text.matchAll(/#([a-zA-Z0-9_-]+)/g),x=>x[1]).find(id=>messages.some(x=>x.id===id&&x.id!==m.id));
+        if(referenceId){
+          item.dataset.reference=referenceId;
+          const reference=messages.find(x=>x.id===referenceId);
+          const link=el("button","↳ #"+referenceId+" · "+(reference?.text||"Mensaje anterior").slice(0,120),"board-reference");
+          link.onclick=()=>highlightBoardReference(referenceId);item.append(link);
+        }
+        item.append(el("p",m.text));
+        if(m.verdict)item.append(el("small",m.verdict==="BLOCKING"?"Requiere corrección":"Aprobado"));
+        return item;
+      });
+      if(!nodes.length)nodes.push(el("p","Esperando el primer mensaje del hilo.","empty"));
+      posts.replaceChildren(...nodes);posts.dataset.messages=signature;
+      if(wasFollowing)posts.scrollTop=posts.scrollHeight;
+    }
+    highlightBoardReference(draft?.reference||posts.lastElementChild?.dataset.reference,false);
+    setText($("board-writer"),draft?label(draft.role)+" está escribiendo…":boardRehearsing?"Escena lista":"Hilo compartido");
+    setText($("board-draft"),draft?draft.text:boardRehearsing?"Avanzá para ver el siguiente intercambio.":"Los mensajes publicados se actualizan cada cinco segundos.");
+    const request=[...events].reverse().find(e=>e.type==="jev-request");
+    const question=request?parse(request.detail):null;
+    const response=request?[...events].reverse().find(e=>{
+      if(e.type!=="jev-response" || e._offset<=request._offset)return false;
+      const payload=parse(e.detail);
+      return payload && (!payload.agent || payload.agent===question?.agent);
+    }):null;
+    const answer=response?parse(response.detail):null;
+    const waiting=!!question&&!answer;
+    for(const id of ["resolver","designer","developer","design-qa","web-qa","jev"]){
+      const node=boardPerson(id,$(id==="jev"?"board-jev-person":"board-team"));
+      const writing=draft?.role===id;
+      node.classList.toggle("writing",writing);node.dataset.state=writing?"writing":waiting&&(id==="jev"||id===question.agent)?"consulting":"ready";
+      setText(node.querySelector("small"),writing?"Escribiendo en Board":id==="jev"?waiting?"Evaluando consulta":answer?"Evaluación devuelta":"Esperando consulta":waiting&&id===question.agent?"Esperando a Jev":draft?.reviewer===id?"Informe entregado":boardRehearsing?"En el equipo":statusText(id));
+      const source=atlas?.sources?.[ROLES.indexOf(id)];
+      const sequence=atlas?.sequences?.findIndex(s=>s.clip===(writing?"drive":"idle")&&s.direction==="s");
+      const tile=source?.tiles?.[sequence];
+      if(tile){
+        const scale=74/tile[3], sprite=node.querySelector(".board-sprite");
+        sprite.style.width=tile[2]*scale+"px";sprite.style.height="74px";
+        sprite.style.backgroundImage="url("+source.image+")";
+        sprite.style.backgroundSize=source.sheet[0]*scale+"px "+source.sheet[1]*scale+"px";
+        sprite.style.backgroundPosition=-tile[0]*scale+"px "+(-tile[1]*scale)+"px";
+        sprite.style.setProperty("--sprite-start",-tile[0]*scale+"px");
+        sprite.style.setProperty("--sprite-end",-(tile[0]+tile[2]*atlas.frames)*scale+"px");
+      }
+    }
+    const exchange=$("jev-exchange"), phase=answer?"response":question?"request":"idle";
+    if(exchange.dataset.key!==String(response?._offset??request?._offset??"")){
+      exchange.dataset.key=String(response?._offset??request?._offset??"");exchange.dataset.phase=phase;
+      if(boardRehearsing && question)flyBoardPaper(question.agent,!!answer);
+    }
+    setText($("jev-state"),question?label(question.agent||"unattributed")+(answer?" ← Jev · evaluación recibida":" → Jev · esperando respuesta"):"A la espera de una consulta");
+    setText($("jev-question"),question?[question.state?.observation,...Object.values(question.questions||{}).map(q=>q.instructions||text(q))].filter(Boolean).join("\n\n"):"QA enviará la observación y la pregunta para evaluar el resultado.");
+    setText($("jev-answer"),answer?[answer.reason,...Object.entries(answer.answers||{}).map(([key,a])=>key.replaceAll("_"," ")+" · "+text(a.choice??a.noul??a)+(a.confidence!=null?" · confianza "+(a.confidence*100).toFixed(0)+"%":""))].filter(Boolean).join("\n\n"):"");
+    setText($("board-view-note"),boardRehearsing?"Ensayo local. QA recibe la evaluación de Jev y entrega su informe al Resolver para publicarlo en el hilo.":"QA recibe la evaluación de Jev. El hilo muestra la autoría registrada en Board.");
+  }
+  function highlightBoardReference(id,scroll=true) {
+    for(const node of $("board-posts").children)node.classList.toggle("referenced",node.id==="board-post-"+id);
+    const target=document.getElementById("board-post-"+id);
+    if(scroll && target){
+      const pane=$("board-posts");
+      pane.scrollTop+=target.getBoundingClientRect().top-pane.getBoundingClientRect().top-16;
+    }
+  }
+  function flyBoardPaper(requester,returning) {
+    const paper=$("board-paper");paper.getAnimations().forEach(a=>a.cancel());paper.hidden=true;
+    if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    const qa=document.getElementById("board-person-"+requester), jev=$("board-person-jev");
+    if(!qa||!jev)return;
+    const from=(returning?jev:qa).getBoundingClientRect(), to=(returning?qa:jev).getBoundingClientRect();
+    paper.textContent=returning?"Evaluación ← QA":"Consulta → Jev";paper.hidden=false;
+    const flight=paper.animate([
+      {transform:`translate(${from.x+from.width/2-53}px,${from.y+20}px)`,opacity:1},
+      {transform:`translate(${to.x+to.width/2-53}px,${to.y+20}px)`,opacity:1}
+    ],{duration:1100,easing:"ease-in-out",fill:"forwards"});
+    flight.finished.then(()=>{paper.hidden=true;flight.cancel();},()=>{});
+  }
+  function audienceText(value) {
+    return String(value||"").replace(/\s+/g," ").trim();
+  }
+  const mapRoles={
+    resolver:[393,185,"Orquesta la entrega"],designer:[130,82,"Define la experiencia"],
+    developer:[130,304,"Implementa la tarea"],"design-qa":[651,82,"Revisa el diseño"],
+    "web-qa":[651,304,"Prueba el producto"],"mobile-qa":[928,82,"Prueba en móvil"],
+    jev:[928,304,"Evalúa la evidencia"]
+  };
+  let mapStep=null,mapHistory=[],mapRun="",mapSignature="";
+  let liveStep=0,mapTimer=null;
+  const svgNode=(tag,attrs={})=>{
+    const n=document.createElementNS("http://www.w3.org/2000/svg",tag);
+    for(const [key,value] of Object.entries(attrs))n.setAttribute(key,value);
+    return n;
+  };
+  function mapPath(from,to){
+    const [x,y]=mapRoles[from],[u,v]=mapRoles[to];
+    const sign=Math.sign(u-x)||1;
+    const start=x+sign*(from==="resolver"?62:47),end=u-sign*(to==="resolver"?65:51);
+    const mid=(start+end)/2;
+    return "M"+start+" "+y+" C"+mid+" "+y+" "+mid+" "+v+" "+end+" "+v;
+  }
+  function initMap(){
+    if($("map-nodes").childElementCount)return;
+    const art=JSON.parse($("character-atlas").textContent);
+    const frame=art?.sequences?.findIndex(s=>s.clip==="idle"&&s.direction==="s");
+    for(const [id,[x,y,job]] of Object.entries(mapRoles)){
+      const hub=id==="resolver",r=hub?54:39;
+      const g=svgNode("g",{id:"map-"+id,class:hub?"hub":"",transform:"translate("+x+" "+y+")"});
+      g.append(svgNode("circle",{r:r+6,class:"endpoint"}),svgNode("circle",{r,class:"disc"}));
+      const fallback=svgNode("text",{"text-anchor":"middle",y:8,fill:hub?"white":"#294a42","font-size":22});
+      fallback.textContent=label(id).slice(0,2);g.append(fallback);
+      const source=art?.sources?.[ROLES.indexOf(id)], tile=source?.tiles?.[frame];
+      if(tile){
+        const img=new Image();img.onload=()=>{
+          const [sx,sy,w,h]=tile,portrait=document.createElement("canvas");
+          portrait.width=112;portrait.height=128;
+          const crop=Math.min(h,w*1.16);
+          portrait.getContext("2d").drawImage(img,sx,sy,w,crop,0,0,112,128);
+          const face=svgNode("image",{href:portrait.toDataURL(),x:-r*.76,y:-r*.9,width:r*1.52,height:r*1.76});
+          fallback.replaceWith(face);
+        };img.src=source.image;
+      }
+      const name=svgNode("text",{class:"node-name","text-anchor":"middle",y:r+28});
+      const purpose=svgNode("text",{class:"node-job","text-anchor":"middle",y:r+51});
+      const status=svgNode("text",{id:"map-status-"+id,"text-anchor":"middle",y:r+71,fill:"#006350","font-size":14,"font-weight":700});
+      name.textContent=label(id);purpose.textContent=job;g.append(name,purpose,status);$("map-nodes").append(g);
+    }
+  }
+  function drawMap(exchanges,current){
+    initMap();
+    const signature=JSON.stringify([runId,exchanges.map(e=>[e.key,e.from,e.to]),current?.key]);
+    if(signature===mapSignature)return;
+    mapSignature=signature;
+    const routes=new Map();
+    for(const item of exchanges){
+      if(!mapRoles[item.from]||!mapRoles[item.to]||item.from===item.to)continue;
+      routes.set([item.from,item.to].sort().join("/"),mapPath(item.from,item.to));
+    }
+    $("map-tracks").replaceChildren(...Array.from(routes.values(),d=>svgNode("path",{d,fill:"none",stroke:"#a2b5a8","stroke-width":2.5})));
+    for(const id of Object.keys(mapRoles)){
+      $("map-"+id).classList.toggle("selected",id===current?.from||id===current?.to);
+      $("map-"+id).style.opacity=id==="mobile-qa"&&!exchanges.some(e=>e.from===id||e.to===id)?".47":"1";
+    }
+    const overlay=$("map-active");overlay.replaceChildren();
+    if(!current||!mapRoles[current.from]||!mapRoles[current.to]||current.from===current.to)return;
+    const d=mapPath(current.from,current.to);
+    overlay.append(svgNode("path",{d,fill:"none",stroke:"#087563","stroke-width":5,"marker-end":"url(#map-arrow)"}));
+    const [ax,ay]=mapRoles[current.from],[bx,by]=mapRoles[current.to];
+    const badge=svgNode("g",{transform:"translate("+((ax+bx)/2)+" "+((ay+by)/2-24)+")"});
+    const caption=svgNode("text",{"text-anchor":"middle",y:4,fill:"white","font-size":13,"font-weight":700});
+    caption.textContent=({handoff:"Encargo",report:"Informe","jev-request":"Consulta","jev-response":"Evaluación"})[current.type]||"Mensaje";
+    badge.append(svgNode("rect",{x:-41,y:-13,width:82,height:26,rx:13,fill:"#174c44"}),caption);
+    overlay.append(badge);
+    const parcel=svgNode("g",{class:"travel"});
+    if(current.type.startsWith("jev-")){
+      parcel.append(svgNode("path",{class:"paper-mark",d:"M-9 -13 H4 L10 -7 V13 H-9 Z M3 -12 V-6 H9 M-5 0 H6 M-5 5 H4"}));
+    }else parcel.append(svgNode("circle",{r:7,fill:"#c5f79a",stroke:"#046954","stroke-width":3}));
+    const flight=svgNode("animateMotion",{path:d,dur:"0.85s",begin:"indefinite",fill:"freeze"});
+    parcel.append(flight);overlay.append(parcel);flight.beginElement();
+  }
+  $("map-prev").onclick=()=>{mapStep=Math.max(0,(mapStep??liveStep)-1);renderAudience();};
+  $("map-next").onclick=()=>{mapStep=Math.min(mapHistory.length-1,(mapStep??liveStep)+1);renderAudience();};
+  $("map-latest").onclick=()=>{mapStep=null;renderAudience();};
+  $("change-view").onclick=()=>{
+    const officeView=document.body.classList.toggle("office-view");
+    if(officeView)mapStep=null;
+    setText($("change-view"),officeView?"Ver mapa":"Ver oficina");renderAudience();
+    if(officeView)requestAnimationFrame(()=>$("zoom-fit").click());
+  };
+  function renderAudience() {
+    if(!document.body.classList.contains("audience"))return;
+    const phaseNames={intake:"Inicio",preflight:"Preparación",clarify:"Definición",branch:"Preparación",
+      specify:"Diseño","publish-spec":"Diseño",implement:"Desarrollo",review:"Revisión",qa:"Pruebas",
+      close:"Cierre",awaiting_merge:"Entrega local completa",done:"Entrega completa",blocked:"Bloqueado",dropped:"Cancelado"};
+    const mode=rehearsing?"Ensayo":document.body.dataset.recorded?"Reproducción":!connected?(runId?"Sin conexión":"Conectando"):!runId?"Esperando una ejecución":terminal()?"Ejecución registrada":paused?"Vista pausada":"En vivo";
+    setText($("audience-mode"),state.phase?mode+" · "+(phaseNames[state.phase]||state.phase):mode);
+    setText($("audience-title"),/^(calculator-live|calculator-rehearsal)$/.test(state.changeId)?"Construcción de una calculadora":state.changeId||"Equipo de agentes");
+    const visible=[];
+    const judgementScores=new Map();
+    const stage=({intake:0,preflight:0,clarify:0,branch:0,specify:1,"publish-spec":1,implement:2,review:3,qa:3,close:4,awaiting_merge:4,closed:4,done:4})[state.phase];
+    Array.from($("audience-stages").children).forEach((node,index)=>{
+      if(index===stage)setAttr(node,"aria-current","step");else node.removeAttribute("aria-current");
+    });
+    let moment=null;
+    for(const ev of events){
+      if(!["report","handoff","jev-request","jev-response","note"].includes(ev.type))continue;
+      const d=parse(ev.detail);
+      if(!d || typeof d!=="object")continue;
+      let who=d.agent, heading="", body="", route="",from=null,to=null;
+      if(ev.type==="handoff"){
+        who=targetOf(d);
+        if(!who)continue;
+        from="resolver";to=who;
+        route="Resolver delega a "+label(who);
+        heading="Resolver → "+label(who);
+        body=[].concat(d.artifacts?.acceptanceCriteria||d.verification?.plan||[]).map(text).join(" ");
+        if(!body)body=d.phase||"Tarea delegada";
+      }else if(ev.type==="report"){
+        who=d.role||d.agent;
+        if(!who)continue;
+        from=who;to="resolver";
+        heading=label(who)+" → Resolver";
+        route="Resolver recibe el informe de "+label(who);
+        body=d.results||d.nextAction||d.verdict;
+      }else if(ev.type==="jev-request"){
+        from=who;to="jev";
+        heading=(who?label(who):"Equipo")+" → Jev";route=heading;
+        body=Object.values(d.questions||{}).map(q=>q?.instructions||text(q))[0]||"Solicitud de evaluación";
+        who="jev";
+      }else if(ev.type==="jev-response"){
+        const receiver=d.agent||[...visible].reverse().find(item=>item.type==="jev-request")?.sender;
+        from="jev";to=receiver;
+        who="jev";heading="Jev"+(receiver?" → "+label(receiver):"");route=heading;
+        const choices=Object.entries(d.answers||{}).filter(([,a])=>a?.type==="choice");
+        for(const [key,answer] of choices){
+          if(!key.endsWith("_verdict"))continue;
+          const name=key.slice(0,-8);
+          judgementScores.set(name,answer);
+        }
+        body=choices.map(([name,a])=>name.replaceAll("_"," ")+" · "+a.choice+(a.confidence!=null?" · confianza "+a.confidence:"")).join(" / ")||d.reason||d.verdict||"Evaluación recibida";
+      }else{
+        if(d.to && ROLES.includes(who) && ROLES.includes(d.to)){
+          from=who;to=d.to;route=label(from)+" → "+label(to);
+        }
+        if(!ROLES.includes(who)||!["thought","activity","result","error","command"].includes(d.kind))continue;
+        body=audienceText(d.doing||d.text);
+        if(/\b(?:utf-?8|sha-?256|stderr|stdout|checksum|exit code|worktree)\b/i.test(body))continue;
+        if(/^\(?no output\)?\s*(exit code:\s*0)?$|^exit code:\s*0$/i.test(body))continue;
+        if(d.kind==="command" && !/\b(test|tests|check|build|validate)\b/.test(body))continue;
+        if(body.length>380 || /sha256|[a-f0-9]{40}|[A-Z]:[\\/]|(?:^|\s)[{[]["\s]|\b(?:commit, push|hashes|credenciales)\b/i.test(body))continue;
+        heading=label(who)+" · "+({thought:"Decisión",activity:"En curso",result:"Resultado",error:"Error",command:"Comando"})[d.kind];
+      }
+      if(!body)continue;
+      const item={key:ev._offset,at:Date.parse(ev.ts)||0,type:ev.type,who,sender:d.agent,heading,body:audienceText(body),route,from,to,phase:ev.phase,verdict:ev.type==="report"?d.verdict:null};
+      visible.push(item);
+      if(route)moment=item;
+    }
+    const newRun=mapRun!==runId;
+    if(newRun){mapRun=runId;mapStep=null;}
+    mapHistory=visible.filter(item=>item.route);
+    const last=mapHistory.length-1;
+    if(newRun||mapStep!==null||document.body.classList.contains("office-view")||last<liveStep){
+      clearTimeout(mapTimer);mapTimer=null;liveStep=last;
+    }else if(!mapTimer && liveStep<last){
+      // Polls can deliver both legs of a real request. Give each new exchange
+      // a frame of its own while the terminal continues to show incoming data.
+      liveStep=Math.max(liveStep+1,last-5);
+      if(liveStep<last)mapTimer=setTimeout(()=>{mapTimer=null;renderAudience();},950);
+    }
+    const pos=mapStep===null?liveStep:Math.min(mapStep,last);
+    moment=mapHistory[pos]||visible.at(-1);
+    const reviewing=mapStep!==null;
+    const shown=reviewing&&moment?visible.filter(e=>e.key<=moment.key):visible;
+    if(reviewing && moment){
+      setText($("audience-mode"),"Repaso · "+(phaseNames[moment.phase]||moment.phase));
+      const group=[["intake","preflight","clarify","branch"],["specify","publish-spec"],["implement"],["qa","review"],["close","awaiting_merge","done"]];
+      Array.from($("audience-stages").children).forEach((n,i)=>{if(group[i].includes(moment.phase))setAttr(n,"aria-current","step");else n.removeAttribute("aria-current");});
+    }
+    drawMap(mapHistory.slice(0,pos+1),moment);
+    for(const id of ROLES){
+      const status=people[id]?.status;
+      setText($("map-status-"+id),reviewing?"":({active:"Trabajando",delegated:"Encargo recibido",blocked:"Bloqueado",done:"Terminado",partial:"Entrega parcial",ended:"Sesión terminada"})[status]||"");
+    }
+    setText($("map-position"),mapHistory.length?"Intercambio "+(pos+1)+" de "+mapHistory.length:"Esperando el primer intercambio");
+    $("map-prev").disabled=pos<1;$("map-next").disabled=pos>=mapHistory.length-1;$("map-latest").disabled=!reviewing;
+    const verdict=moment?.verdict;
+    const showScores=!reviewing && terminal() && moment?.type==="report" && moment.who==="web-qa";
+    const scores=showScores?Array.from(judgementScores).filter(([,a])=>Number.isFinite(a.confidence)):[];
+    const scoreBox=$("judgements"), scoreSignature=JSON.stringify(scores);
+    if(scoreBox.dataset.scores!==scoreSignature){
+      const labels={arithmetic:"Aritmética",recovery:"Recuperación",view:"Vista",functional:"Funcionamiento"};
+      scoreBox.replaceChildren(...scores.map(([name,a])=>el("span",(labels[name]||name.replaceAll("_"," "))+" · "+a.confidence.toLocaleString("es",{style:"percent",maximumFractionDigits:1}))));
+      scoreBox.dataset.scores=scoreSignature;
+    }
+    setText($("audience-verdict"),({PASS:"Aprobado",BLOCKING:"Requiere corrección",UNVERIFIED:"Falta evidencia"})[verdict]||verdict||"");
+    $("audience-moment").style.setProperty("--stage-ink",verdict==="BLOCKING"?"#ffb2ac":verdict==="UNVERIFIED"?"#ffda91":moment?.type.startsWith("jev-")?"#d8baff":"#a1f3d5");
+    setText($("audience-route"),moment?.route||moment?.heading||"A la espera del equipo");
+    setText($("audience-detail"),scores.length?"Confianza de Jev en la evaluación de cada criterio":moment?.body||"");
+    const dispatch=moment?.type==="handoff",returned=moment?.type==="report";
+    office?.present(document.body.classList.contains("office-view"),returned?"resolver":moment?.who||"",
+      dispatch?"resolver":returned?moment.who:"",dispatch?moment.who:returned?"resolver":"");
+    setText($("sent-count"),String(visible.filter(e=>e.type==="handoff").length));
+    setText($("report-count"),String(visible.filter(e=>e.type==="report").length));
+    const liveOutput=activity.filter(a=>a.tx && !a.tx.hidden && ROLES.includes(a.agent) &&
+      ["text","tool","output"].includes(a.kind) && (!reviewing||a.at<=moment?.at)).slice(-12).map(a=>({
+        key:a.key,at:a.at,who:a.agent,heading:label(a.agent)+" · "+({text:"Mensaje",tool:"Herramienta",output:"Resultado"})[a.kind],
+        body:audienceText(a.kind==="tool" ? a.tx.tool+" · "+(a.tx.title||"") : a.body).slice(0,380)
+      }));
+    const pane=$("audience-entries"), latest=shown.filter(e=>e!==moment).concat(liveOutput)
+      .sort((a,b)=>a.at-b.at).slice(-12).reverse();
+    const signature=JSON.stringify(latest);
+    if(pane.dataset.view!==signature){
+      const nodes=latest.map(item=>{
+        const key=String(item.key);
+        const existing=Array.from(pane.children).find(n=>n.dataset.key===key && n.dataset.run===runId);
+        if(existing)return existing;
+        const article=el("article",null,"audience-entry");
+        article.dataset.key=key;article.dataset.run=runId;
+        article.style.setProperty("--ink",agentColor(item.who));
+        article.append(el("strong",item.heading),el("p",item.body));return article;
+      });
+      reconcile(pane,nodes);pane.dataset.view=signature;
+    }
+  }
+  function present(enabled){
+    if(enabled&&!document.body.classList.contains("audience")){
+      mapRun="";mapStep=null;
+      document.body.classList.add("office-view");
+      setText($("change-view"),"Ver mapa");
+    }
+    document.body.classList.toggle("audience",enabled);
+    if(enabled)renderAudience();else office?.present(false,"");
+    $("fullscreen").textContent=enabled?"Salir de presentación":"Fullscreen";
+    setAttr($("fullscreen"),"aria-pressed",enabled);
+    requestAnimationFrame(()=>$("zoom-fit").click());
+  }
+  $("fullscreen").onclick=async()=>{
+    if(document.body.classList.contains("audience")){
+      present(false);
+      if(document.fullscreenElement)await document.exitFullscreen();
+    }else{
+      present(true);
+      try{await document.documentElement.requestFullscreen();}catch{/* Embedded browsers can still present in this tab. */}
+    }
+  };
+  document.addEventListener("fullscreenchange",()=>present(!!document.fullscreenElement));
+  matchMedia("(display-mode: fullscreen)").addEventListener("change",e=>present(e.matches||!!document.fullscreenElement));
+  document.addEventListener("keydown",e=>{if(e.key==="Escape" && !document.fullscreenElement && document.body.classList.contains("audience"))present(false);});
   let audio;
   function beep(error) {
     if (!soundOn || paused) return;
@@ -1029,6 +1896,7 @@
     if (e.key.toLowerCase() === "m") $("sound").click();
   });
   render(); poll();
+  if (new URLSearchParams(location.search).get("demo")==="board") startBoardRehearsal();
   setInterval(poll,1000); setInterval(() => { updateClock(); renderTabs(); },1000);
 })();
 </script>

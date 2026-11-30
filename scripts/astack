@@ -46,6 +46,7 @@ Usage:
   astack upgrade [--check]    Upgrade the current project to the installed kit.
   astack prune                Remove only safe, stale generated files.
   astack run-state ...        Validated run state (see run-state --help).
+  astack board ...            Optional Vercel Board run threads (see board --help).
   astack validate ...         Validate contract JSON (see validate --help).
   astack watch [--run RUN] [--port N] [--host ADDR] [--open|--no-open]
                [--no-transcripts]
@@ -151,6 +152,15 @@ case "$command" in
     ;;
   run-state)
     exec python3 "$KIT_ROOT/scripts/run-state.py" --root "$PWD" "$@"
+    ;;
+  board)
+    board_root=$PWD
+    if [ "${1:-}" = --root ]; then
+      [ "$#" -ge 2 ] || die '--root requires a path'
+      board_root=$2
+      shift 2
+    fi
+    exec python3 "$KIT_ROOT/scripts/run-state.py" --root "$board_root" board "$@"
     ;;
   validate)
     exec python3 "$KIT_ROOT/scripts/validate-contracts.py" --kit-root "$KIT_ROOT" "$@"

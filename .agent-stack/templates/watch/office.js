@@ -205,7 +205,7 @@
       const c=document.createElement("canvas"); c.className="office-scene"; c.setAttribute("aria-hidden","true");
       canvas.parentNode.insertBefore(c,canvas); return c;
     })();
-    const ctx=canvas.getContext("2d"), sctx=scene.getContext("2d",{ alpha:false });
+    const ctx=canvas.getContext("2d"), sctx=scene.getContext("2d",{ alpha:false, willReadFrequently:true });
     const reduced=matchMedia("(prefers-reduced-motion: reduce)");
     const FRAMES=atlas?.frames || 8;
     const pxToWorld=atlas ? atlas.world.width/(atlas.base.width*atlas.scale) : 1;
@@ -218,7 +218,11 @@
     let selected="", paused=false, clock=0, last=0, zoom=1, visit=null, pending=[], marker=null;
     let harness=options.harness||"", ratio=1, dpr=0, raf=0, visible=true;
     let sceneDirty=true, lastCompose=-1e9, fullRedraw=true, floorLayer=null;
-    const actors={}, speech={}, hits={}, puffs=[], sprites=new Map(), deskSignatures={};
+    let sceneImage=null, sceneRevision=0;
+    let presenting=false, speaker="";
+    let exchange=null;
+    const actors={}, speech={}, hits={}, puffs=[], papers=[], sprites=new Map(), deskSignatures={};
+    let paperId=0;
     let drawn=new Map(), speechSignature="", datasetMoving=null, datasetVisit=null;
     const node=(tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;return e;};
     function hint(message) { if(onHint)onHint(message); }
@@ -247,7 +251,7 @@
       if (!cached || cached.signature!==signature) {
         const b=align(box), c=document.createElement("canvas");
         c.width=Math.max(1,Math.round(b.w*ratio)); c.height=Math.max(1,Math.round(b.h*ratio));
-        const x=c.getContext("2d"); x.setTransform(ratio,0,0,ratio,-b.x*ratio,-b.y*ratio);
+        const x=c.getContext("2d",{willReadFrequently:true}); x.setTransform(ratio,0,0,ratio,-b.x*ratio,-b.y*ratio);
         paint(x); cached={ canvas:c, box:b, signature }; sprites.set(key,cached);
       }
       return cached;
@@ -256,6 +260,37 @@
 
     // ---- scene: floor, walls, rugs and furniture shadows (cached) -----------
     function paintFloor(c) {
+      if (presenting) {
+        c.fillStyle=gradient(c,0,0,1180,680,[[0,"#162b46"],[.55,"#111c30"],[1,"#19182b"]]);
+        c.fillRect(0,0,WIDTH,HEIGHT);
+        c.fillStyle="#344656";
+        for(let y=18;y<HEIGHT;y+=22) for(let x=18;x<WIDTH;x+=22)c.fillRect(x,y,1.5,1.5);
+        const zone=(x,y,w,h,title,color,accent)=>{
+          // A recessed light at the back and a bevel along the front give
+          // each work area depth while keeping the sprite walk plane flat.
+          c.save();c.shadowColor="#050912";c.shadowBlur=18;c.shadowOffsetY=9;
+          roundRect(c,x,y+7,w,h,18,"#080f1a");c.restore();
+          roundRect(c,x,y,w,h,18,gradient(c,x,y,x,y+h,[[0,color],[.16,"#26364a"],[1,"#1c2a3b"]]));
+          c.save();c.beginPath();c.roundRect(x,y,w,h,18);c.clip();
+          c.strokeStyle="#ffffff0b";c.lineWidth=1;
+          for(let i=-h;i<w;i+=40){c.beginPath();c.moveTo(x+i,y+h);c.lineTo(x+i+h,y);c.stroke();}
+          c.fillStyle=accent;c.globalAlpha=.75;c.fillRect(x+25,y+1,w-50,3);
+          c.restore();
+          c.fillStyle="#eef7fe";c.font="650 18px "+SANS;c.fillText(title,x+25,y+35);
+        };
+        zone(44,52,690,272,"Diseño y coordinación","#415d82","#80bfff");
+        zone(44,356,690,274,"Desarrollo y pruebas","#28615c","#71dec6");
+        zone(788,52,340,272,"Evaluación independiente","#594774","#cba6ff");
+        STATIONS.forEach(s=>{
+          const glow=c.createRadialGradient(s.x,s.y-5,12,s.x,s.y-5,106);
+          glow.addColorStop(0,s.color+"44");glow.addColorStop(1,s.color+"00");
+          c.fillStyle=glow;c.fillRect(s.x-110,s.y-114,220,220);
+          ellipse(c,s.x+4,s.y+41,79,11,"#040a1480");
+        });
+        c.strokeStyle="#557782";c.lineWidth=2;c.setLineDash([4,9]);c.beginPath();
+        c.moveTo(100,340);c.lineTo(954,340);c.lineTo(954,322);c.stroke();c.setLineDash([]);
+        return;
+      }
       c.fillStyle="#1f2937"; c.fillRect(0,0,WIDTH,HEIGHT);
       c.save(); c.shadowColor="rgba(5,9,18,.45)"; c.shadowBlur=26; c.shadowOffsetY=12;
       roundRect(c,30,37,1120,605,14,"#c8bba8"); c.restore();
@@ -312,11 +347,11 @@
       c.fillText(sign,796,70);
       // Zone labels sit on the walkway, never under a character.
       c.font="700 9.5px "+SANS; c.textAlign="left"; c.fillStyle="#7d6f5e";
-      c.fillText("▲ DESIGN & DELIVERY",72,334); c.fillText("▼ BUILD & VERIFY",72,366);
-      c.fillText("▲ JEV · QA JUDGEMENT",846,334);
+      c.fillText("▲ DESIGN & DELIVERY",72,358); c.fillText("▼ BUILD & VERIFY",72,384);
+      c.fillText("▲ JEV · QA JUDGEMENT",846,358);
       c.textAlign="center"; c.fillText("TEAM TABLE",958,371);
       c.setLineDash([4,9]); c.strokeStyle="rgba(140,118,92,.35)"; c.lineWidth=1.5;
-      c.beginPath(); c.moveTo(250,349); c.lineTo(820,349); c.stroke(); c.setLineDash([]);
+      c.beginPath(); c.moveTo(250,370); c.lineTo(820,370); c.stroke(); c.setLineDash([]);
       c.textAlign="left";
       // Contact shadows for every piece of furniture.
       STATIONS.forEach(s=>{
@@ -335,7 +370,7 @@
     function floor() {
       if (!floorLayer) {
         const c=document.createElement("canvas"); c.width=scene.width; c.height=scene.height;
-        const x=c.getContext("2d",{ alpha:false }); x.setTransform(ratio,0,0,ratio,0,0);
+        const x=c.getContext("2d",{ alpha:false, willReadFrequently:true }); x.setTransform(ratio,0,0,ratio,0,0);
         paintFloor(x); floorLayer=c;
       }
       return floorLayer;
@@ -421,30 +456,40 @@
       c.restore();
     }
     function paintPlate(c,station,state,activity,isSelected,stale) {
-      const {x,y,id}=station, px=x-80, py=y+48, w=160, h=50;
+      const {x,y,id}=station, px=x-88, py=y+45, w=176, h=74;
       const statusColor=STATUS_COLORS[state.status]||STATUS_COLORS.unreported;
+      if(presenting) {
+        const lit=id===speaker;
+        roundRect(c,px,py,w,40,10,lit?"#e5fff5":"#172837");
+        c.fillStyle=lit?"#102c29":"#eff5fa";c.font="650 20px "+SANS;c.textAlign="center";
+        c.fillText(label(id),x,py+27);
+        if(id==="resolver"){
+          c.fillStyle="#bed3ff";c.font="650 14px "+SANS;c.fillText("ORQUESTADOR",x,py+58);
+        }
+        c.textAlign="left";
+        return;
+      }
       roundRect(c,px,py,w,h,8,"rgba(14,20,33,.93)");
       c.strokeStyle=isSelected?"#d8ccff":"rgba(150,164,188,.28)"; c.lineWidth=isSelected?1.6:1;
       c.beginPath(); c.roundRect(px+.5,py+.5,w-1,h-1,8); c.stroke();
-      c.textAlign="left"; c.fillStyle="#f2f4fa"; c.font="650 12.5px "+SANS;
-      c.fillText(label(id),px+10,py+16);
-      c.font="600 10px "+SANS; c.textAlign="right"; c.fillStyle=statusColor;
-      const statusText=state.text||"";
-      c.fillText(statusText.length>24?statusText.slice(0,23)+"…":statusText,px+w-10,py+16);
+      c.textAlign="left"; c.fillStyle="#f2f4fa"; c.font="700 17px "+SANS;
+      c.fillText(label(id),px+10,py+20);
+      c.font="600 13px "+SANS; c.fillStyle=statusColor;
+      const statusText=state.status==="delegated"?"Delegated":state.text||"";
+      c.fillText(statusText.length>24?statusText.slice(0,23)+"…":statusText,px+20,py+36);
       c.textAlign="left";
-      ellipse(c,px+w-14-c.measureText(statusText.length>24?statusText.slice(0,23)+"…":statusText).width-4,py+12.5,2.6,2.6,statusColor);
-      c.fillStyle="rgba(150,164,188,.22)"; c.fillRect(px+10,py+22,w-20,1);
+      ellipse(c,px+12,py+32,2.6,2.6,statusColor);
+      c.fillStyle="rgba(150,164,188,.22)"; c.fillRect(px+10,py+42,w-20,1);
       if (activity) {
         const color=KIND_COLORS[activity.kind]||KIND_COLORS.activity;
-        c.globalAlpha=stale?.62:1;
-        c.font="700 10.5px "+MONO; c.fillStyle=color;
-        c.fillText(KIND_ICONS[activity.kind]||"•",px+9,py+35);
-        c.font="10.5px "+MONO; c.fillStyle="#e3e9f4";
-        clampLines(c,activity.text,w-30,2).forEach((line,i)=>c.fillText(line,px+21,py+35+i*12));
+        c.globalAlpha=stale?.8:1;
+        c.font="600 13px "+SANS; c.fillStyle=color;
+        const action=({thought:"Decision",thinking:"Thinking",command:"Command",tool:"Tool call",result:"Result",error:"Needs attention",text:"Message",delegated:"Handoff",activity:"Update",start:"Starting"})[activity.kind]||"Update";
+        c.fillText((KIND_ICONS[activity.kind]||"•")+" "+action,px+10,py+61);
         c.globalAlpha=1;
       } else {
-        c.font="italic 10px "+SANS; c.fillStyle="#8d98ac";
-        c.fillText("No activity reported yet",px+10,py+37);
+        c.font="12px "+SANS; c.fillStyle="#b8c2d2";
+        c.fillText("Select to inspect",px+10,py+61);
       }
     }
     function paintTable(c) {
@@ -498,8 +543,27 @@
     function composeScene() {
       sctx.setTransform(1,0,0,1,0,0); sctx.drawImage(floor(),0,0);
       sctx.setTransform(ratio,0,0,ratio,0,0);
+      if(presenting && exchange){
+        const {from,to}=exchange;
+        const lane=340, start=from.y>lane?from.y-119:from.y+92,end=to.y>lane?to.y-119:to.y+92;
+        sctx.save();sctx.lineWidth=3;sctx.lineJoin="round";sctx.strokeStyle="#a6f5db";
+        sctx.shadowBlur=6;sctx.shadowColor="#67cbb2";
+        sctx.beginPath();sctx.moveTo(from.x,start);sctx.lineTo(from.x,lane);
+        sctx.lineTo(to.x,lane);sctx.lineTo(to.x,end);sctx.stroke();
+        const dir=end>lane?1:-1;
+        sctx.fillStyle="#bfffe8";sctx.beginPath();sctx.moveTo(to.x,end);
+        sctx.lineTo(to.x-7,end-dir*11);sctx.lineTo(to.x+7,end-dir*11);sctx.fill();
+        sctx.restore();
+      }
       STATIONS.forEach(s=>{
         const status=getState(s.id).status;
+        if(presenting && s.id===speaker){
+          const light=sctx.createRadialGradient(s.x,s.y-20,12,s.x,s.y-20,130);
+          light.addColorStop(0,"#a2ffe65e");light.addColorStop(1,"#a2ffe600");
+          sctx.fillStyle=light;sctx.fillRect(s.x-130,s.y-150,260,260);
+          sctx.strokeStyle="#a6f9dc";sctx.lineWidth=2.5;sctx.beginPath();
+          sctx.roundRect(s.x-90,s.y-120,180,163,16);sctx.stroke();
+        }
         if (status==="active"||status==="blocked") {
           const glow=sctx.createRadialGradient(s.x,s.y,10,s.x,s.y,110);
           glow.addColorStop(0,status==="blocked"?"rgba(255,140,150,.30)":"rgba(110,214,174,.30)");
@@ -511,12 +575,29 @@
           sctx.beginPath(); sctx.roundRect(s.x-82,s.y-118,164,166,14); sctx.stroke(); sctx.setLineDash([]);
         }
         const p=plateState(s);
-        blit(sctx,sprite("plate:"+s.id,{x:s.x-81,y:s.y+47,w:162,h:52},p.signature,
+        blit(sctx,sprite("plate:"+s.id,{x:s.x-89,y:s.y+44,w:178,h:76},p.signature,
           c=>paintPlate(c,s,p.state,p.act,selected===s.id,p.stale)));
         deskSignatures[s.id]=p.signature+"|"+status+"|"+selected;
       });
-      FURNITURE.forEach(item=>blit(sctx,furnitureSprite(item)));
+      FURNITURE.filter(item=>!presenting || !["table","sofa","coffee"].includes(item.key)).forEach(item=>blit(sctx,furnitureSprite(item)));
       sceneDirty=false; fullRedraw=true;
+      publishScene();
+    }
+    function publishScene() {
+      // Keep a decoded image above the backing canvas. Browsers may discard
+      // an idle canvas surface; an encoded image can always be repainted.
+      // Swap only after decoding, so new statuses never flash an empty layer.
+      if(sctx.isContextLost?.())return;
+      const revision=++sceneRevision, next=new Image();
+      next.className="office-scene-snapshot";next.alt="";next.setAttribute("aria-hidden","true");
+      next.width=WIDTH;next.height=HEIGHT;next.decoding="async";
+      next.style.cssText="position:absolute;left:0;top:0;width:"+WIDTH+"px;height:"+HEIGHT+"px;pointer-events:none";
+      next.src=scene.toDataURL("image/png");
+      next.decode().then(()=>{
+        if(revision!==sceneRevision)return;
+        if(sceneImage)sceneImage.replaceWith(next);else scene.after(next);
+        sceneImage=next;
+      }).catch(()=>{ /* Keep the previous complete scene on a decode failure. */ });
     }
     function sceneChanged() {
       for (const s of STATIONS) {
@@ -569,6 +650,23 @@
     const grow=(b,n)=>({ x:b.x-n, y:b.y-n, w:b.w+n*2, h:b.h+n*2 });
     function drawables() {
       const list=[];
+      if(presenting && exchange && !reduced.matches){
+        const age=(clock-exchange.at)/1450;
+        if(age>=0 && age<1){
+          const {from,to}=exchange,lane=340;
+          const start=from.y>lane?from.y-119:from.y+92,end=to.y>lane?to.y-119:to.y+92;
+          const points=[[from.x,start],[from.x,lane],[to.x,lane],[to.x,end]];
+          const lengths=points.slice(1).map(([x,y],i)=>Math.hypot(x-points[i][0],y-points[i][1]));
+          let remaining=age*lengths.reduce((a,b)=>a+b,0);
+          for(let i=0;i<lengths.length;i++){
+            if(remaining>lengths[i]||!lengths[i]){remaining-=lengths[i];continue;}
+            const t=remaining/lengths[i],x=points[i][0]*(1-t)+points[i+1][0]*t,y=points[i][1]*(1-t)+points[i+1][1]*t;
+            list.push({key:"dispatch-light",kind:"ground",bounds:{x:x-12,y:y-12,w:24,h:24},signature:x.toFixed(1)+","+y.toFixed(1),
+              draw:c=>{ellipse(c,x,y,10,10,"#7affd445");ellipse(c,x,y,5,5,"#d9fff0");}});
+            break;
+          }
+        }
+      }
       roles.forEach((id,index)=>{
         const a=actors[id], s=spriteOf(a,index), box=actorBox(a,index,s);
         const offset=a.seat*SEAT_DY;
@@ -722,6 +820,61 @@
         .forEach(([id,b])=>{if(!paired.has(id))put(id,b);});
     }
 
+    // Requests travel as documents. A response only travels back after its
+    // recorded event arrives; a waiting sheet never invents a judgement.
+    function request(from,body) {
+      if(!actors[from] || from==="jev")return;
+      const sheet=node("div","office-paper"),caption=node("span");
+      sheet.setAttribute("role","img");sheet.dataset.request=String(++paperId);
+      sheet.setAttribute("aria-label",label(from)+" → Jev · request");
+      caption.textContent="REQUEST";sheet.appendChild(caption);world.appendChild(sheet);
+      papers.push({from,node:sheet,caption,phase:"request",at:clock,response:null,body});
+      say(from,"Request → Jev",body);
+      hint(label(from)+" → Jev · sending request");
+      stepPapers();
+    }
+    function respond(to,body) {
+      const packet=papers.find(p=>p.from===to && p.response===null && p.phase!=="delivered");
+      if(!packet) {say("jev","Response",body,true);return;}
+      packet.response=body;
+      stepPapers();
+    }
+    function stepPapers() {
+      const duration=reduced.matches?0:1400;
+      for(let i=papers.length-1;i>=0;i--) {
+        const p=papers[i];
+        let elapsed=clock-p.at;
+        if(p.phase==="request" && elapsed>=duration) {
+          p.phase="waiting";p.at=clock;
+          say("jev","Request received","Evaluating submitted evidence.");
+          hint("Jev · request received · awaiting recorded response");
+        }
+        if(p.phase==="waiting" && p.response!==null && clock-p.at>=(reduced.matches?0:500)) {
+          p.phase="response";p.at=clock;p.node.classList.add("response");
+          p.caption.textContent="RESPONSE";
+          p.node.setAttribute("aria-label","Jev → "+label(p.from)+" · response");
+          hint("Jev → "+label(p.from)+" · returning response");
+        }
+        if(p.phase==="response" && clock-p.at>=duration) {
+          p.phase="delivered";p.at=clock;
+          say(p.from,"Jev response",p.response,true);
+          hint(label(p.from)+" · Jev response received");
+        }
+        if(p.phase==="delivered" && clock-p.at>=1600) {
+          p.node.remove();papers.splice(i,1);continue;
+        }
+        const returning=p.phase==="response"||p.phase==="delivered";
+        const station=id=>{const s=STATIONS.find(s=>s.id===id);return {x:s.x,y:s.y-18};};
+        const start=station(returning?"jev":p.from),end=station(returning?p.from:"jev");
+        const moving=p.phase==="request"||p.phase==="response";
+        const progress=moving?(duration?Math.min(1,(clock-p.at)/duration):1):1;
+        const t=progress*progress*(3-2*progress);
+        const x=start.x+(end.x-start.x)*t,y=start.y+(end.y-start.y)*t-Math.sin(t*Math.PI)*110;
+        const tilt=moving?Math.sin(t*Math.PI*2)*12:0;
+        p.node.style.transform="translate("+(x-21).toFixed(1)+"px,"+(y-52).toFixed(1)+"px) rotate("+tilt.toFixed(1)+"deg)";
+        if(p.node.dataset.phase!==p.phase)p.node.dataset.phase=p.phase;
+      }
+    }
     // ---- movement and visits ------------------------------------------------
     function think(id,body,kind) {
       const a=actors[id];if(!a)return;
@@ -766,7 +919,7 @@
       const traveler=job.call?target:caller,host=job.call?caller:target;
       if(reduced.matches) {
         say(job.from,job.title,job.body);
-        say(job.to,job.call?"Answer":"Status",job.reply,true);
+        say(job.to,"Status",job.reply,true);
         think(job.to,job.expect||job.reply||"Reading the handoff…",job.call?"thought":"delegated");
         return;
       }
@@ -790,7 +943,7 @@
           traveler.direction=face(traveler,host);
           host.direction=face(host,traveler);
           say(job.from,job.presentation?"Office interaction":job.title,job.body);
-          say(job.to,job.presentation?"Presentation only":job.call?"Answer":"Status",job.reply,true);
+          say(job.to,job.presentation?"Presentation only":"Status",job.reply,true);
           think(job.to,job.expect||job.reply||"Reading the handoff…",job.presentation?"activity":(job.call?"thought":"delegated"));
         });
     }
@@ -841,7 +994,7 @@
       raf=0;
       const ms=Math.min(40,last?now-last:0);last=now;
       if(!paused) {
-        clock+=ms;stepActors(ms/1000);
+        clock+=ms;stepActors(ms/1000);stepPapers();
         if(!visit&&pending.length) {
           const first=pending[0];
           if(!actors[first.to].path.length)startVisit(pending.shift());
@@ -906,18 +1059,34 @@
       resize();
       return zoom;
     }
-    function reset() {
+    function reset(keepActivity=false) {
       pending=[];visit=null;marker=null;puffs.length=0;
+      if(!keepActivity)papers.splice(0).forEach(p=>p.node.remove());
       Object.values(speech).forEach(b=>b.node.remove());Object.keys(speech).forEach(id=>delete speech[id]);
       Object.values(actors).forEach(a=>{a.x=a.home.x;a.y=a.home.y;a.path=[];a.speed=0;
-        a.travel=0;a.lastPuff=0;a.direction="s";a.arrive=null;a.activity=null;a.seat=1;});
+        a.travel=0;a.lastPuff=0;a.direction="s";a.arrive=null;if(!keepActivity)a.activity=null;a.seat=1;});
       speechSignature="";sceneDirty=true;fullRedraw=true;
+      hint("Select a teammate, then click the floor or a desk.");
     }
     function setHarness(value) {
       const next=String(value||"");
       if(next===harness)return;
       harness=next;floorLayer=null;sceneDirty=true;
     }
+    // Browsers can discard cached canvas backing stores while a tab is hidden.
+    // Rebuild both layers on return, even if no telemetry changed meanwhile.
+    function restoreScene(event) {
+      if(event?.type==="contextrestored" || (window.devicePixelRatio||1)!==dpr) resize();
+      else {floorLayer=null;sprites.clear();sceneDirty=true;fullRedraw=true;drawn=new Map();}
+      composeScene();
+      drawActors();
+      lastCompose=performance.now();
+    }
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden)restoreScene();});
+    window.addEventListener("pageshow",restoreScene);
+    window.addEventListener("focus",restoreScene);
+    scene.addEventListener("contextrestored",restoreScene);
+    canvas.addEventListener("contextrestored",restoreScene);
     if (typeof IntersectionObserver==="function" && options.viewport) {
       new IntersectionObserver(entries=>{
         const now=entries.some(e=>e.isIntersecting);
@@ -930,7 +1099,15 @@
     return {
       select:id=>{selected=roles.includes(id)?id:"";},
       say,visit:queueVisit,reset,pause:value=>{paused=value;},
-      think,setHarness,
+      think,setHarness,request,respond,
+      present:(enabled,id,from="",to="")=>{
+        if(presenting===enabled && speaker===id && (exchange?.from.id||"")===from && (exchange?.to.id||"")===to)return;
+        const source=STATIONS.find(s=>s.id===from),target=STATIONS.find(s=>s.id===to);
+        exchange=source&&target&&source!==target?{from:source,to:target,at:clock}:null;
+        presenting=enabled;speaker=id;floorLayer=null;sprites.clear();sceneDirty=true;
+      },
+      // A manual teaching scene starts from desks, preserving the last action.
+      settle:()=>reset(true),
       zoom:delta=>setZoom(zoom+delta),
       // Fit both dimensions of the viewport, so the whole floor is visible.
       fit:()=>{

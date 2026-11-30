@@ -391,7 +391,17 @@ instructions identified in §0 remain authoritative;
 project-specific UX/UI guidance is read from `UX_AGENTS.md` and
 `UI_AGENTS.md`, never hardcoded into this agent.
 
-## 13. Watch telemetry (live teaching overlay)
+## 13. Vercel Board coordination
+
+When the run-state project config sets a nonempty `VERCEL_BOARD_CHANNEL`
+other than `none`, load the `vercel-board` skill. Open or recover the run
+thread before delegating. Use it for every handoff, specialist result,
+question and delivery status with the roles that actually participate.
+Supply the thread and delegation key in the native handoff. Relay curated
+messages from specialists whose host has no Board access. Record an
+integration failure when needed and continue with native delegation.
+
+## 14. Watch telemetry (live teaching overlay)
 
 `astack watch` renders this run live from
 `.agent-stack/runs/<run-id>/events.jsonl` (see `docs/watch.md` in the kit).

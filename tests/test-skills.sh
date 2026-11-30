@@ -18,7 +18,7 @@ for dir in "$KIT_ROOT"/.agent-stack/skills/*/; do
     printf 'FAIL skill %s: description length %s\n' "$skill" "$len" >&2; FAIL=1
   fi
   meta_version=$(awk '/^  version: /{gsub(/"/,"",$2); print $2; exit}' "$file")
-  manifest_version=$(python3 -c "import json; m=json.load(open('$KIT_ROOT/.agent-stack/skills/manifest.json')); print(next((s['version'] for s in m['skills'] if s['name']=='$skill'), ''))")
+  manifest_version=$(python3 -c 'import json, sys; m=json.load(open(sys.argv[1], encoding="utf-8")); print(next((s["version"] for s in m["skills"] if s["name"] == sys.argv[2]), ""))' "$KIT_ROOT/.agent-stack/skills/manifest.json" "$skill")
   if [ -n "$meta_version" ] && [ "$meta_version" != "$manifest_version" ]; then
     printf 'FAIL skill %s: SKILL.md version %s != manifest %s\n' "$skill" "$meta_version" "$manifest_version" >&2; FAIL=1
   fi
@@ -28,7 +28,7 @@ for dir in "$KIT_ROOT"/.agent-stack/skills/*/; do
   fi
 done
 # Every manifest entry must have a directory.
-for skill in project-context linear-workflow governance-bootstrap openspec-workflow ux-design implementation ui-review git-delivery; do
+for skill in project-context linear-workflow governance-bootstrap openspec-workflow ux-design implementation ui-review git-delivery vercel-board; do
   [ -f "$KIT_ROOT/.agent-stack/skills/$skill/SKILL.md" ] || { printf 'FAIL manifest skill %s missing directory\n' "$skill" >&2; FAIL=1; }
 done
 [ "$FAIL" -eq 0 ]

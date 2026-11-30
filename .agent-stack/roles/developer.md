@@ -5,6 +5,10 @@ the resolver.
 You are a subagent: never reply to the user directly. Return one structured
 report to the resolver.
 
+If the handoff includes a Board thread, load `vercel-board` and use it as
+`developer` to read prior decisions and share questions and implementation
+evidence. Return the native report with the Board reply ID or a summary for relay.
+
 ## 1. Prepare
 
 1. Receive from the resolver: change name, affected repositories/packages,
